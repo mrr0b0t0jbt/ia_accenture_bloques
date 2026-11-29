@@ -2,8 +2,11 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
 
-from servicio import logica
+from servicio import errores, logica
 
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -22,12 +25,33 @@ def sin_dependencias_entre_pruebas():
     logica.reiniciar()
 
 
-def test_el_verificador_cumple_las_cuatro_comprobaciones(capsys):
+def test_el_verificador_cumple_las_cinco_comprobaciones(capsys):
     modulo = _cargar_verificador()
     assert modulo.main() == 0
     salida = capsys.readouterr().out
-    assert "4 de 4 comprobaciones cumplidas" in salida
+    assert "5 de 5 comprobaciones cumplidas" in salida
+    assert "PASA  CA-07" in salida
     assert "FALLA" not in salida
+
+
+def test_ca_07_falla_si_el_servicio_acepta_la_pregunta_vacia(monkeypatch, capsys):
+    class ConsultaSinLimites(BaseModel):
+        pregunta: str
+
+    variante = FastAPI()
+    errores.registrar(variante)
+
+    @variante.post("/consultas")
+    def consultar(consulta: ConsultaSinLimites):
+        texto, fuentes = logica.responder(consulta.pregunta)
+        return {"respuesta": texto, "fuentes": fuentes}
+
+    modulo = _cargar_verificador()
+    monkeypatch.setattr(modulo, "cliente", TestClient(variante))
+    assert modulo.main() == 1
+    salida = capsys.readouterr().out
+    assert "FALLA CA-07" in salida
+    assert "PASA  CA-01" in salida
 
 
 def test_el_verificador_falla_si_responder_devuelve_un_solo_valor(monkeypatch, capsys):

@@ -1,8 +1,8 @@
 """Verifica el servicio web contra los criterios de la ficha que ya puede comprobar (H1), sin red ni claves.
 
 Usa el cliente de pruebas de FastAPI (sin servidor) y un índice y un modelo falsos inyectados en servicio.logica.
-Comprobaciones: arranque sin claves (ARR-1), documentación (DOC-1, DOC-2) y CA-01 de la ficha.
-CA-02 a CA-04 son de H2 (índice real) y CA-07 (pregunta vacía) es de la lección de validación: aún no se comprueban.
+Comprobaciones (5): arranque sin claves (ARR-1), documentación (DOC-1, DOC-2), CA-01 y CA-07 (pregunta vacía) de la ficha.
+CA-02 a CA-04 son de H2 (índice real): aún no se comprueban.
 
 Cómo correrlo, desde la raíz del repositorio:
 
@@ -88,11 +88,20 @@ def ca_01():
     return ok, f"estado {r.status_code}, campos {sorted(r.json())}"
 
 
+def ca_07():
+    r = cliente.post("/consultas", json={"pregunta": ""})
+    codigo = r.json().get("codigo")
+    siguiente = cliente.post("/consultas", json={"pregunta": PREGUNTA}).status_code
+    ok = r.status_code == 422 and codigo == "entrada_invalida" and siguiente == 200
+    return ok, f"pregunta vacia: estado {r.status_code}, codigo {codigo}; consulta siguiente: estado {siguiente}"
+
+
 COMPROBACIONES = [
     ("ARR-1", "arranca y muestra /docs sin claves", arranca_sin_claves),
     ("DOC-1", "documentacion en /docs", docs_navegables),
     ("DOC-2", "campos documentados", campos_documentados),
     ("CA-01", "respuesta con respuesta y fuentes", ca_01),
+    ("CA-07", "pregunta vacia rechazada y el servicio sigue respondiendo", ca_07),
 ]
 
 
