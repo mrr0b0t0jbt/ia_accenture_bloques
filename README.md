@@ -793,8 +793,40 @@ python verificar_servicio.py          # comprobaciones sin red ni claves, con un
 
 - **Tres capas**: `servicio/esquemas.py` (contrato: modelos de Pydantic con descripciones y ejemplos), `servicio/logica.py` (funcionalidad sin HTTP: envuelve `servicio_rag`) y `servicio/main.py` (capa HTTP: `GET /salud` y `POST /consultas`, sin lógica de negocio; una prueba lo comprueba con `ast`).
 - **Arranque sin claves**: importar el servicio no abre el índice ni lee claves; `logica.py` los construye al atender la primera consulta. `/salud`, `/docs` y `/openapi.json` responden sin `.env`. Una consulta real necesita el índice `vectorstore/` y las claves de Gemini (embeddings) y de Claude; sin ellas responde 500 y el log del servidor dice qué clave falta (sin la pregunta).
-- **Verificador** (`verificar_servicio.py`): ARR-1 (arranca sin claves), DOC-1 y DOC-2 (documentación y descripción de cada campo) y CA-01 de la ficha. CA-02 a CA-04 son de H2 (índice real), CA-05 y CA-06 de H4, y CA-07 sigue sin cumplirse (ver límites). ARR-1 mide lo que ocurre al importar el servicio, no la ausencia de claves en el entorno.
-- **Límites conocidos**: una pregunta vacía, solo de espacios o de más de 500 caracteres da hoy 500 (el servicio la rechaza con una excepción sin capturar); validar la entrada y devolver errores claros es la lección siguiente (CA-07). Tampoco hay `Dockerfile` (H3) ni endpoint de CVE (H4). El endpoint `/envios` de la clase no se incluye porque no está en la ficha.
+- **Verificador** (`verificar_servicio.py`): 5 comprobaciones: ARR-1 (arranca sin claves), DOC-1 y DOC-2 (documentación y descripción de cada campo), CA-01 y CA-07 (la pregunta vacía da 422 con `entrada_invalida` y la consulta válida siguiente responde 200) de la ficha. CA-02 a CA-04 son de H2 (índice real) y CA-05 y CA-06 de H4. ARR-1 mide lo que ocurre al importar el servicio, no la ausencia de claves en el entorno.
+- **Límites conocidos**: no hay `Dockerfile` (H3) ni endpoint de CVE (H4). Tampoco hay endpoint por identificador: el `/envios/{pedido_id}` de la clase no está en la ficha, así que el único 404 es el de ruta inexistente.
+
+### Validación, errores y pruebas HTTP (Bloque 36)
+
+- **Validación de la entrada**: `pregunta` se recorta (espacios al inicio y al final) y debe tener entre 3 y 500 caracteres. Una pregunta vacía, de solo espacios, de 2 caracteres o de 501 da 422; 3 y 500 exactos dan 200. Los límites 3 y 500 vienen del ejemplo de la clase; la ficha solo exige rechazar la cadena vacía (CA-07).
+- **Formato único de error** (`servicio/errores.py`): todo error sale como `{"codigo", "mensaje"}` y los 422 agregan `campos` (lista de `{campo, problema}`; `cuerpo` si el problema es el cuerpo entero). El 422 no repite el valor recibido. `/openapi.json` declara el 422 y el 500 de `/consultas` con el modelo `ErrorRespuesta`. Ejemplos:
+
+  | Estado | Cuándo | Cuerpo |
+  |---|---|---|
+  | 200 | consulta válida | `{"respuesta": "...", "fuentes": ["politica_parcheo.md"]}` |
+  | 422 | `{"pregunta": ""}` | `{"codigo": "entrada_invalida", "mensaje": "La peticion no cumple el formato esperado.", "campos": [{"campo": "pregunta", "problema": "String should have at least 3 characters"}]}` |
+  | 404 | `GET /ruta-inexistente` | `{"codigo": "no_encontrado", "mensaje": "Not Found"}` |
+  | 405 | `GET /consultas` | `{"codigo": "metodo_no_permitido", "mensaje": "Method Not Allowed"}` |
+  | 500 | excepción no controlada | `{"codigo": "error_interno", "mensaje": "Ocurrio un error inesperado."}` |
+
+- **El 500 no devuelve el detalle de la excepción**, y el registro `servicio` solo anota el método, la ruta y el tipo (`RuntimeError`). Pero Starlette relanza la excepción después del manejador, así que **el log del servidor (uvicorn) sí imprime el traceback completo, con el mensaje**. No pongas secretos en los mensajes de las excepciones y trata ese log como información restringida. Sin `.env`, una consulta sigue dando 500, ahora con este cuerpo genérico.
+- **Tabla de casos** (`casos.py`): 4 válidos (V-01 a V-04) y 8 inválidos (I-01 a I-08) con el estado esperado y un fragmento que debe aparecer. Se ejecuta igual desde dentro y desde fuera. Una consulta "sin cobertura" (CA-03) no se incluye: con el índice falso no se puede reproducir y es de H2.
+
+Desde dentro (pytest con `TestClient`, sin sockets ni red):
+
+```bash
+.venv/bin/python -m pytest -q test/unit/test_casos_api.py test/unit/test_validacion_errores.py
+```
+
+Desde fuera (uvicorn real con índice y modelo falsos, sin red ni claves; dos terminales):
+
+```bash
+python lanzar_servicio_falso.py 8000                       # solo escucha en 127.0.0.1
+python cliente_externo.py http://127.0.0.1:8000            # PASA/FALLA por caso y "N de M casos cumplidos"; sale con 1 si algo falla o no hay servicio
+python registrar_pruebas.py http://127.0.0.1:8000 --modo "indice y modelo falsos"   # escribe docs/registro_pruebas.md
+```
+
+`registrar_pruebas.py` comprueba antes la cobertura de la tabla (al menos 3 válidos, 5 inválidos y que los inválidos esperen 404, 405 y 422), escribe la fecha, el servicio probado, el modo, el resultado y una fila por caso, y sale con 0 solo si todos se cumplen. Sin servicio, los dos scripts salen con un mensaje y código 1, sin traceback. Pruebas del bloque: 18 en `test_validacion_errores.py`, 20 en `test_casos_api.py` y 5 en `test_registrar_pruebas.py`.
 - **Dependencias**: se agregaron `fastapi==0.143.0` y `starlette==1.10.0` a `requirements.txt`. `uvicorn`, `pydantic` y `httpx2` conservan los pines que ya tenía el proyecto, más nuevos que los de la clase (uvicorn 0.46.0, pydantic 2.13.3, httpx2 2.13.0); con ellos los ejemplos de la clase dan el mismo resultado.
 
 ## Ensayo real de rate limit
@@ -868,9 +900,14 @@ verificar_ficha.py         comprueba la forma de las secciones 1 a 3 de la ficha
 ficha_datos.py             lee de la ficha los criterios de aceptación, los hitos, las horas disponibles y el margen (módulo de apoyo, no se ejecuta solo)
 resumen_ficha.py           resumen para el revisor: conteos, horas planificadas frente al tope y huecos de cobertura entre criterios e hitos
 verificar_ficha_completa.py  comprueba las cinco secciones y la revisión cruzada (docs/revision_alcance.md); sale con 1 si hay errores
-verificar_servicio.py      comprueba el servicio web (arranque sin claves, documentación y CA-01) con un índice y un modelo falsos; sale con 1 si algo falla
+verificar_servicio.py      comprueba el servicio web (arranque sin claves, documentación, CA-01 y CA-07) con un índice y un modelo falsos; sale con 1 si algo falla
+casos.py                   tabla de casos de la API (V- válidos, I- inválidos) y ejecutar_caso, para cualquier cliente con .request()
+cliente_externo.py         ejecuta la tabla de casos contra el servicio corriendo, por HTTP con httpx2; sale con 1 si algo falla
+lanzar_servicio_falso.py   arranca uvicorn en 127.0.0.1 con índice y modelo falsos (sin red ni claves)
+registrar_pruebas.py       ejecuta la tabla de casos y escribe docs/registro_pruebas.md
 servicio/
-  esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta y Salud con descripciones y ejemplos
+  errores.py               formato único de error {codigo, mensaje, campos}: 422, 404, 405 y 500 genérico
+  esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta, Salud, ErrorRespuesta y CampoInvalido con descripciones y ejemplos
   logica.py                funcionalidad sin HTTP: envuelve servicio_rag y abre el índice y crea el modelo al atender la primera consulta
   main.py                  capa HTTP con FastAPI: GET /salud y POST /consultas, sin lógica de negocio (uvicorn servicio.main:app)
 src/
@@ -962,7 +999,10 @@ test/
   unit/test_presupuesto_alcance.py       pruebas del presupuesto: cifras de la clase, lista del proyecto y coherencia con la ficha
   unit/test_ficha_completa.py            pruebas de ficha_datos.py, resumen_ficha.py y verificar_ficha_completa.py: regresión de las regex, defectos de la clase, revisión, tope de horas y ficha real
   unit/test_servicio_web.py              pruebas del servicio web: endpoints, documentación, arranque sin claves, dependencias perezosas, registro sin la pregunta y capa HTTP sin lógica
-  unit/test_verificar_servicio.py        pruebas de verificar_servicio.py: cumple las cuatro comprobaciones, falla si responder rompe el contrato y deja las dependencias sin construir
+  unit/test_verificar_servicio.py        pruebas de verificar_servicio.py: cumple las cinco comprobaciones, CA-07 falla si se acepta la pregunta vacía, falla si responder rompe el contrato y deja las dependencias sin construir
+  unit/test_validacion_errores.py        pruebas de la validación (límites 3 y 500, recorte) y del formato único de error (422, 404, 405, 500 sin detalle, OpenAPI)
+  unit/test_casos_api.py                 la tabla de casos desde dentro, su cobertura, la detección de una validación rota, cliente_externo.py y lanzar_servicio_falso.py
+  unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
   unit/test_evaluar_recuperacion.py    pruebas del script de evaluación (Chroma real, embeddings falsos, topes, fallos y resultados parciales)
   unit/test_medicion_rag.py            pruebas de la medición por etapa, los registros, el costo, el uso faltante y el resumen
