@@ -2,9 +2,10 @@
 import logging
 
 import pytest
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from servicio import logica
+from servicio import errores, logica
 from servicio.main import app
 from verificar_servicio import PREGUNTA, ModeloFalso, crear_indice_falso
 
@@ -94,6 +95,32 @@ def test_get_en_consultas_da_405_con_formato_unico(cliente):
     r = cliente.get("/consultas")
     assert r.status_code == 405
     assert r.json()["codigo"] == "metodo_no_permitido"
+
+
+def test_el_405_conserva_la_cabecera_allow(cliente):
+    r = cliente.get("/consultas")
+    assert r.status_code == 405
+    assert "POST" in r.headers.get("allow", "")
+
+
+def test_el_404_no_trae_allow(cliente):
+    r = cliente.get("/ruta-inexistente")
+    assert r.status_code == 404
+    assert "allow" not in r.headers
+
+
+def test_un_error_http_conserva_sus_cabeceras():
+    variante = FastAPI()
+    errores.registrar(variante)
+
+    @variante.get("/privado")
+    def privado():
+        raise HTTPException(401, detail="x", headers={"WWW-Authenticate": "x"})
+
+    r = TestClient(variante).get("/privado")
+    assert r.status_code == 401
+    assert r.headers["www-authenticate"] == "x"
+    assert r.json() == {"codigo": "http_401", "mensaje": "x"}
 
 
 def test_ruta_inexistente_da_404_con_formato_unico(cliente):

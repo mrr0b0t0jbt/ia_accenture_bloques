@@ -12,9 +12,9 @@ logger = logging.getLogger("servicio")
 CODIGOS = {404: "no_encontrado", 405: "metodo_no_permitido"}
 
 
-def error(estado, codigo, mensaje, **extra):
+def error(estado, codigo, mensaje, headers=None, **extra):
     contenido = {"codigo": codigo, "mensaje": mensaje, **extra}
-    return JSONResponse(status_code=estado, content=contenido)
+    return JSONResponse(status_code=estado, content=contenido, headers=headers)
 
 
 async def entrada_invalida(request, exc):
@@ -27,7 +27,7 @@ async def entrada_invalida(request, exc):
 
 async def error_http(request, exc):
     codigo = CODIGOS.get(exc.status_code, f"http_{exc.status_code}")
-    return error(exc.status_code, codigo, str(exc.detail))
+    return error(exc.status_code, codigo, str(exc.detail), headers=getattr(exc, "headers", None))
 
 
 async def error_interno(request, exc):
