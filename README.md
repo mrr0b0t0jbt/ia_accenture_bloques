@@ -756,7 +756,7 @@ Límites de la matriz: que el símbolo exista no prueba que la mitigación funci
 
 ## Diseño funcional: ficha y presupuesto de alcance (Bloque 33)
 
-La ficha de diseño funcional ([docs/ficha_diseno_funcional.md](docs/ficha_diseno_funcional.md)) tiene las secciones 1 a 3 completas (problema, requerimientos con su alcance y arquitectura con [diagrama](docs/diagrama_arquitectura_servicio.png)); las secciones 4 y 5 quedan como `[PENDIENTE]` para el Bloque 34. Perfil de egreso: Backend / Integración de APIs. Las cifras de costo del problema (15 vulnerabilidades al mes, 30 minutos cada una) son estimaciones del autor.
+La ficha de diseño funcional ([docs/ficha_diseno_funcional.md](docs/ficha_diseno_funcional.md)) tiene las secciones 1 a 3 completas (problema, requerimientos con su alcance y arquitectura con [diagrama](docs/diagrama_arquitectura_servicio.png)); las secciones 4 y 5 están completas desde el Bloque 34 (11 criterios de aceptación, 5 hitos, 23,5 h de 24,0 h posibles). Perfil de egreso: Backend / Integración de APIs. Las cifras de costo del problema (15 vulnerabilidades al mes, 30 minutos cada una) son estimaciones del autor.
 
 ```bash
 python crear_ficha.py                       # solo si la ficha no existe (no la sobrescribe)
@@ -768,6 +768,19 @@ python scripts/presupuesto_alcance.py       # qué cabe en el presupuesto de hor
 - **Verificador** (`verificar_ficha.py`): el código de la clase mezclaba tabuladores y espacios y fallaba con `TabError`; esta versión usa solo espacios y conserva la lógica. Probado con las salidas que muestra la clase (esqueleto, ficha completa, diagrama ausente) y contra mutaciones de cada regla.
 - **Límites conocidos del verificador**: comprueba la forma, no el criterio. Solo comprueba que el archivo del diagrama exista (un PNG vacío pasa); una línea de alcance vacía (`Deseable:` sin nada) captura los RF de la línea siguiente porque el patrón usa `\s*`, así que una caja vacía se escribe `ninguno`; y la tilde no cambia ninguna palabra de la lista de soluciones, por lo que normalizar tildes no está probado con un caso real.
 - Los nombres de la sección 3 (Claude Sonnet 5.5, Chroma, Gemini, Orquestación, FastAPI, Docker) coinciden con los rótulos del diagrama; una prueba lo comprueba contra el `.dot`. FastAPI y Docker son diseño del MVP: el repositorio todavía no tiene servicio web ni `Dockerfile`.
+
+### Criterios de aceptación y plan por hitos (Bloque 34)
+
+```bash
+python resumen_ficha.py                 # desde la raíz: conteos, horas y huecos de cobertura
+python verificar_ficha_completa.py      # desde la raíz: verifica las cinco secciones y la revisión cruzada
+```
+
+- **Capas**: el verificador completo corre por capas (secciones 1 a 3, marcas pendientes en 4 y 5, criterios y plan, revisión cruzada) y se detiene en la primera capa con errores.
+- **Estado actual**: hoy termina con `ERROR: falta docs/revision_alcance.md: registra la revision cruzada`, porque el registro de la revisión cruzada (`docs/revision_alcance.md`) aún no existe; se escribirá como autorrevisión al día siguiente de terminar la ficha.
+- **Criterios futuros**: CA-10 (RNF-03) y CA-11 (RNF-04) están sin medir: no hay contenedor ni conjunto de 10 preguntas (el conjunto de preguntas del RAG, `JSON/casos_recuperacion.json`, tiene 8).
+- **Datos de diseño**: CA-04, CA-05, CA-06 y CA-11 describen datos que el repositorio todavía no tiene (fragmento inyectado de prueba, inventario simulado con Cola Brisa, conjunto de 10 preguntas).
+- **Código de la clase corregido** (`ficha_datos.py`, `resumen_ficha.py`, `verificar_ficha_completa.py`): mezclaba tabuladores y espacios (`TabError`) y traía tres expresiones regulares rotas por el formato (`patron_ca` y `patron_h` en `ficha_datos.py` y el patrón de hallazgos en `verificar_ficha_completa.py`) que leían 0 criterios y 0 hitos sin avisar. Los scripts usan solo espacios; las pruebas (`test/unit/test_ficha_completa.py`) fallan si las regex vuelven a leer 0 elementos o si aparece un tabulador.
 
 ## Ensayo real de rate limit
 

@@ -297,6 +297,60 @@ def test_cli_sin_ficha_sale_con_mensaje(tmp_path, script):
     assert "No existe docs/ficha_diseno_funcional.md" in r.stderr
 
 
+# Ficha real del repositorio (secciones 4 y 5 del Bloque 34)
+
+@pytest.fixture
+def ficha_real():
+    return ficha_datos.cargar(RAIZ / ficha_datos.RUTA)
+
+
+def test_ficha_real_cuenta_criterios_hitos_y_horas(ficha_real):
+    assert len(ficha_real["criterios"]) == 11
+    assert len(ficha_real["hitos"]) == 5
+    assert sum(h["horas"] for h in ficha_real["hitos"]) == 23.5
+    assert ficha_real["disponibles"] - ficha_real["margen"] == 24.0
+
+
+def test_ficha_real_cobertura_completa(ficha_real):
+    con_criterio = {r for c in ficha_real["criterios"] for r in c["cubre"]}
+    exigidos = ficha_real["cajones"]["Imprescindible"] + list(ficha_real["rnf"])
+    assert [r for r in exigidos if r not in con_criterio] == []
+    probados = {c for h in ficha_real["hitos"] for c in h["criterios"]}
+    assert {c["id"] for c in ficha_real["criterios"]} - probados == set()
+    assert [h["id"] for h in ficha_real["hitos"] if not h["criterios"]] == []
+
+
+def test_ficha_real_sin_pendientes_y_sin_errores(ficha_real):
+    assert "[PENDIENTE" not in ficha_real["texto4"]
+    assert "[PENDIENTE" not in ficha_real["texto5"]
+    assert vfc.verificar_pendientes(ficha_real) == []
+    assert vfc.verificar_criterios(ficha_real) == ([], [])
+    assert vfc.verificar_plan(ficha_real) == []
+
+
+def test_ficha_real_criterios_futuros(ficha_real):
+    textos = {c["id"]: c["texto"] for c in ficha_real["criterios"]}
+    assert "Criterio futuro" in textos["CA-10"]
+    assert "Criterio futuro" in textos["CA-11"]
+
+
+def test_cli_ficha_real_solo_falla_por_la_revision(tmp_path):
+    """La revision cruzada aun no existe: es el unico error esperado."""
+    for script in SCRIPTS:
+        shutil.copy(RAIZ / script, tmp_path / script)
+    (tmp_path / "docs").mkdir()
+    for nombre in ("ficha_diseno_funcional.md", "diagrama_arquitectura_servicio.png"):
+        shutil.copy(RAIZ / "docs" / nombre, tmp_path / "docs" / nombre)
+    r = correr(tmp_path)
+    assert r.returncode == 1
+    assert r.stdout.split("\n") == [
+        "ERROR: falta docs/revision_alcance.md: registra la revision cruzada",
+        "",
+        "1 problema(s) por resolver",
+        "",
+    ]
+
+
 # 10. Sin tabuladores
 
 @pytest.mark.parametrize("script", ["ficha_datos.py", "resumen_ficha.py", "verificar_ficha_completa.py"])
