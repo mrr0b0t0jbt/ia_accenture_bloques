@@ -767,7 +767,7 @@ python scripts/presupuesto_alcance.py       # qué cabe en el presupuesto de hor
 - **Presupuesto** (`scripts/presupuesto_alcance.py`): con 30 horas supuestas el neto es 15,0 h (30 % para pruebas, documentación y defensa y 20 % de imprevistos). La lista pide 49,5 h; entran RF-01, RF-02, RF-03, RF-04 y el contenedor (14,5 h) y quedan fuera RF-05 (no cabe), RF-06 (no cabe) y RF-07 (requiere sistemas reales). RF-05, la aprobación humana, queda como deseable aunque ya existe en el agente del Módulo 2: es una decisión anotada en la ficha, no un resultado automático. Las horas por funcionalidad y la marca de novedad son estimaciones del autor.
 - **Verificador** (`verificar_ficha.py`): el código de la clase mezclaba tabuladores y espacios y fallaba con `TabError`; esta versión usa solo espacios y conserva la lógica. Probado con las salidas que muestra la clase (esqueleto, ficha completa, diagrama ausente) y contra mutaciones de cada regla.
 - **Límites conocidos del verificador**: comprueba la forma, no el criterio. Solo comprueba que el archivo del diagrama exista (un PNG vacío pasa); una línea de alcance vacía (`Deseable:` sin nada) captura los RF de la línea siguiente porque el patrón usa `\s*`, así que una caja vacía se escribe `ninguno`; y la tilde no cambia ninguna palabra de la lista de soluciones, por lo que normalizar tildes no está probado con un caso real.
-- Los nombres de la sección 3 (Claude Sonnet 5.5, Chroma, Gemini, Orquestación, FastAPI, Docker) coinciden con los rótulos del diagrama; una prueba lo comprueba contra el `.dot`. FastAPI y Docker son diseño del MVP: el repositorio todavía no tiene servicio web ni `Dockerfile`.
+- Los nombres de la sección 3 (Claude Sonnet 5.5, Chroma, Gemini, Orquestación, FastAPI, Docker) coinciden con los rótulos del diagrama; una prueba lo comprueba contra el `.dot`. FastAPI y Docker son diseño del MVP en la ficha. Desde el Bloque 35 el repositorio tiene el servicio web (sección siguiente); sigue sin `Dockerfile`.
 
 ### Criterios de aceptación y plan por hitos (Bloque 34)
 
@@ -781,6 +781,21 @@ python verificar_ficha_completa.py      # desde la raíz: verifica las cinco sec
 - **Criterios futuros**: CA-10 (RNF-03) y CA-11 (RNF-04) están sin medir: no hay contenedor ni conjunto de 10 preguntas (el conjunto de preguntas del RAG, `JSON/casos_recuperacion.json`, tiene 8).
 - **Datos de diseño**: CA-04, CA-05, CA-06 y CA-11 describen datos que el repositorio todavía no tiene (fragmento inyectado de prueba, inventario simulado con Cola Brisa, conjunto de 10 preguntas).
 - **Código de la clase corregido** (`ficha_datos.py`, `resumen_ficha.py`, `verificar_ficha_completa.py`): mezclaba tabuladores y espacios (`TabError`) y traía tres expresiones regulares rotas por el formato (`patron_ca` y `patron_h` en `ficha_datos.py` y el patrón de hallazgos en `verificar_ficha_completa.py`) que leían 0 criterios y 0 hitos sin avisar. Los scripts usan solo espacios; las pruebas (`test/unit/test_ficha_completa.py`) fallan si las regex vuelven a leer 0 elementos o si aparece un tabulador.
+
+## Servicio web con FastAPI (Bloque 35)
+
+Primer hito técnico del plan de la ficha (H1): la funcionalidad de consulta deja de ser un script y se puede llamar por HTTP. Desde la raíz del repositorio:
+
+```bash
+uvicorn servicio.main:app             # servicio en http://127.0.0.1:8000 (documentación en /docs)
+python verificar_servicio.py          # comprobaciones sin red ni claves, con un índice y un modelo falsos
+```
+
+- **Tres capas**: `servicio/esquemas.py` (contrato: modelos de Pydantic con descripciones y ejemplos), `servicio/logica.py` (funcionalidad sin HTTP: envuelve `servicio_rag`) y `servicio/main.py` (capa HTTP: `GET /salud` y `POST /consultas`, sin lógica de negocio; una prueba lo comprueba con `ast`).
+- **Arranque sin claves**: importar el servicio no abre el índice ni lee claves; `logica.py` los construye al atender la primera consulta. `/salud`, `/docs` y `/openapi.json` responden sin `.env`. Una consulta real necesita el índice `vectorstore/` y las claves de Gemini (embeddings) y de Claude; sin ellas responde 500 y el log del servidor dice qué clave falta (sin la pregunta).
+- **Verificador** (`verificar_servicio.py`): ARR-1 (arranca sin claves), DOC-1 y DOC-2 (documentación y descripción de cada campo) y CA-01 de la ficha. CA-02 a CA-04 son de H2 (índice real), CA-05 y CA-06 de H4, y CA-07 sigue sin cumplirse (ver límites). ARR-1 mide lo que ocurre al importar el servicio, no la ausencia de claves en el entorno.
+- **Límites conocidos**: una pregunta vacía, solo de espacios o de más de 500 caracteres da hoy 500 (el servicio la rechaza con una excepción sin capturar); validar la entrada y devolver errores claros es la lección siguiente (CA-07). Tampoco hay `Dockerfile` (H3) ni endpoint de CVE (H4). El endpoint `/envios` de la clase no se incluye porque no está en la ficha.
+- **Dependencias**: se agregaron `fastapi==0.143.0` y `starlette==1.10.0` a `requirements.txt`. `uvicorn`, `pydantic` y `httpx2` conservan los pines que ya tenía el proyecto, más nuevos que los de la clase (uvicorn 0.46.0, pydantic 2.13.3, httpx2 2.13.0); con ellos los ejemplos de la clase dan el mismo resultado.
 
 ## Ensayo real de rate limit
 
@@ -844,7 +859,7 @@ Usa datos de prueba: dominios `.test` e IPs de documentación (`192.0.2.x`, `198
 ## Estructura
 
 ```
-pytest.ini                 limita pytest a test/unit
+pytest.ini                 limita pytest a test/unit y agrega src y la raíz al path
 README2.md                 guía de revisión del Gate 2: instalación, indexado, consulta, pruebas y evidencia por criterio
 test_gate2.py              las cuatro pruebas de los criterios no compensables del Gate 2 (fuera de test/unit: se corre aparte)
 verificar_entorno.py       comprueba Python, paquetes, claves (sin mostrarlas) e índice antes de la corrida final
@@ -853,6 +868,11 @@ verificar_ficha.py         comprueba la forma de las secciones 1 a 3 de la ficha
 ficha_datos.py             lee de la ficha los criterios de aceptación, los hitos, las horas disponibles y el margen (módulo de apoyo, no se ejecuta solo)
 resumen_ficha.py           resumen para el revisor: conteos, horas planificadas frente al tope y huecos de cobertura entre criterios e hitos
 verificar_ficha_completa.py  comprueba las cinco secciones y la revisión cruzada (docs/revision_alcance.md); sale con 1 si hay errores
+verificar_servicio.py      comprueba el servicio web (arranque sin claves, documentación y CA-01) con un índice y un modelo falsos; sale con 1 si algo falla
+servicio/
+  esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta y Salud con descripciones y ejemplos
+  logica.py                funcionalidad sin HTTP: envuelve servicio_rag y abre el índice y crea el modelo al atender la primera consulta
+  main.py                  capa HTTP con FastAPI: GET /salud y POST /consultas, sin lógica de negocio (uvicorn servicio.main:app)
 src/
   api_claude_refactor.py   cliente de Claude: arma la petición, la envía con reintento, calcula y acumula el costo
   api_gemini.py            cliente de Gemini, solo comparativo (alternativa descartada, ver docs)
@@ -941,6 +961,8 @@ test/
   unit/test_crear_ficha.py               pruebas de crear_ficha.py: crea las cinco secciones y no sobrescribe
   unit/test_presupuesto_alcance.py       pruebas del presupuesto: cifras de la clase, lista del proyecto y coherencia con la ficha
   unit/test_ficha_completa.py            pruebas de ficha_datos.py, resumen_ficha.py y verificar_ficha_completa.py: regresión de las regex, defectos de la clase, revisión, tope de horas y ficha real
+  unit/test_servicio_web.py              pruebas del servicio web: endpoints, documentación, arranque sin claves, dependencias perezosas, registro sin la pregunta y capa HTTP sin lógica
+  unit/test_verificar_servicio.py        pruebas de verificar_servicio.py: cumple las cuatro comprobaciones, falla si responder rompe el contrato y deja las dependencias sin construir
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
   unit/test_evaluar_recuperacion.py    pruebas del script de evaluación (Chroma real, embeddings falsos, topes, fallos y resultados parciales)
   unit/test_medicion_rag.py            pruebas de la medición por etapa, los registros, el costo, el uso faltante y el resumen
