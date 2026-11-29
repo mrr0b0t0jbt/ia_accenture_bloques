@@ -35,12 +35,16 @@ def test_el_verificador_cumple_las_cinco_comprobaciones(capsys):
     assert "FALLA" not in salida
 
 
+from recuperacion import PreguntaInvalida  # noqa: E402
+
+
 def test_ca_07_falla_si_el_servicio_acepta_la_pregunta_vacia(monkeypatch, capsys):
     class ConsultaSinLimites(BaseModel):
         pregunta: str
 
     variante = FastAPI()
     errores.registrar(variante)
+    variante.exception_handlers.pop(PreguntaInvalida)  # sin este manejador la pregunta invalida vuelve a dar 500
 
     @variante.post("/consultas")
     def consultar(consulta: ConsultaSinLimites):

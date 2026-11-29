@@ -28,6 +28,9 @@ def indice_y_modelo_falsos(tmp_path):
     logica.reiniciar()
 
 
+from recuperacion import PreguntaInvalida  # noqa: E402
+
+
 def _app_sin_min_length():
     """Variante del servicio con la validación rota a propósito: deja pasar preguntas vacías al endpoint."""
 
@@ -36,6 +39,7 @@ def _app_sin_min_length():
 
     variante = FastAPI()
     errores.registrar(variante)
+    variante.exception_handlers.pop(PreguntaInvalida)  # sin este manejador la pregunta invalida vuelve a dar 500
 
     @variante.get("/salud")
     def salud():

@@ -8,6 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from recuperacion import PreguntaInvalida
+
 logger = logging.getLogger("servicio")
 CODIGOS = {404: "no_encontrado", 405: "metodo_no_permitido"}
 
@@ -25,6 +27,12 @@ async def entrada_invalida(request, exc):
     return error(422, "entrada_invalida", "La peticion no cumple el formato esperado.", campos=campos)
 
 
+async def pregunta_invalida(request, exc):
+    """Una pregunta que llegó a la lógica sin pasar por Consulta: mismo 422 que la validación de entrada."""
+    return error(422, "entrada_invalida", "La peticion no cumple el formato esperado.",
+                 campos=[{"campo": "pregunta", "problema": str(exc)}])
+
+
 async def error_http(request, exc):
     codigo = CODIGOS.get(exc.status_code, f"http_{exc.status_code}")
     return error(exc.status_code, codigo, str(exc.detail), headers=getattr(exc, "headers", None))
@@ -37,5 +45,6 @@ async def error_interno(request, exc):
 
 def registrar(app):
     app.add_exception_handler(RequestValidationError, entrada_invalida)
+    app.add_exception_handler(PreguntaInvalida, pregunta_invalida)
     app.add_exception_handler(StarletteHTTPException, error_http)
     app.add_exception_handler(Exception, error_interno)

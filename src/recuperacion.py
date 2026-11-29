@@ -32,6 +32,10 @@ NUCLEO_SIN_CONTEXTO = " ".join(FRASE_SIN_CONTEXTO.rstrip(".").casefold().split()
 AVISO_RECORTE = "[…recortado]"
 
 
+class PreguntaInvalida(ValueError):
+    """La pregunta no cumple las reglas de entrada (vacía, solo espacios o demasiado larga); subclase de ValueError."""
+
+
 def _sin_controles(texto: str, conservar_saltos: bool = True) -> str:
     """Reemplaza por un espacio todo carácter no imprimible, con o sin el salto de línea."""
     return "".join(c if (conservar_saltos and c == "\n") or c.isprintable() else " " for c in texto)
@@ -56,9 +60,9 @@ def formatear_contexto(documentos: list[Document]) -> tuple[str, dict[int, str]]
 def recuperar(vectorstore, pregunta: str, k: int = K_POR_DEFECTO) -> list[tuple[Document, float]]:
     """Busca los k fragmentos más parecidos; devuelve (documento, distancia) del más al menos parecido."""
     if not isinstance(pregunta, str) or not pregunta.strip():
-        raise ValueError("La pregunta debe ser un texto con algo más que espacios.")
+        raise PreguntaInvalida("La pregunta debe ser un texto con algo más que espacios.")
     if len(pregunta) > MAX_LONGITUD_PREGUNTA:
-        raise ValueError(f"La pregunta tiene {len(pregunta)} caracteres; el máximo es {MAX_LONGITUD_PREGUNTA}.")
+        raise PreguntaInvalida(f"La pregunta tiene {len(pregunta)} caracteres; el máximo es {MAX_LONGITUD_PREGUNTA}.")
     if not isinstance(k, int) or isinstance(k, bool) or not 1 <= k <= MAX_K:
         raise ValueError(f"k debe ser un entero entre 1 y {MAX_K}.")
     pares = vectorstore.similarity_search_with_score(pregunta, k=k)

@@ -1,14 +1,16 @@
 """Contrato del servicio web: qué entra y qué sale de cada endpoint (modelos de Pydantic con descripciones y ejemplos)."""
 from pydantic import BaseModel, ConfigDict, Field
 
+from recuperacion import MAX_LONGITUD_PREGUNTA
+
 
 class Consulta(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     pregunta: str = Field(
         min_length=3,
-        max_length=500,
-        description="Pregunta del usuario, en lenguaje natural, entre 3 y 500 caracteres.",
+        max_length=MAX_LONGITUD_PREGUNTA,
+        description=f"Pregunta del usuario, en lenguaje natural, entre 3 y {MAX_LONGITUD_PREGUNTA} caracteres.",
         examples=["¿En cuánto tiempo hay que mitigar la vulnerabilidad de la cola de mensajes?"],
     )
 
