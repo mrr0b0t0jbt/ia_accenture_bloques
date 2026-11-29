@@ -850,6 +850,9 @@ test_gate2.py              las cuatro pruebas de los criterios no compensables d
 verificar_entorno.py       comprueba Python, paquetes, claves (sin mostrarlas) e índice antes de la corrida final
 crear_ficha.py             crea el esqueleto de docs/ficha_diseno_funcional.md (no sobrescribe una ficha existente)
 verificar_ficha.py         comprueba la forma de las secciones 1 a 3 de la ficha; sale con 1 si hay errores
+ficha_datos.py             lee de la ficha los criterios de aceptación, los hitos, las horas disponibles y el margen (módulo de apoyo, no se ejecuta solo)
+resumen_ficha.py           resumen para el revisor: conteos, horas planificadas frente al tope y huecos de cobertura entre criterios e hitos
+verificar_ficha_completa.py  comprueba las cinco secciones y la revisión cruzada (docs/revision_alcance.md); sale con 1 si hay errores
 src/
   api_claude_refactor.py   cliente de Claude: arma la petición, la envía con reintento, calcula y acumula el costo
   api_gemini.py            cliente de Gemini, solo comparativo (alternativa descartada, ver docs)
@@ -937,6 +940,7 @@ test/
   unit/test_verificar_ficha.py           pruebas de verificar_ficha.py: errores, avisos, límites conocidos, ficha real y CLI
   unit/test_crear_ficha.py               pruebas de crear_ficha.py: crea las cinco secciones y no sobrescribe
   unit/test_presupuesto_alcance.py       pruebas del presupuesto: cifras de la clase, lista del proyecto y coherencia con la ficha
+  unit/test_ficha_completa.py            pruebas de ficha_datos.py, resumen_ficha.py y verificar_ficha_completa.py: regresión de las regex, defectos de la clase, revisión, tope de horas y ficha real
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
   unit/test_evaluar_recuperacion.py    pruebas del script de evaluación (Chroma real, embeddings falsos, topes, fallos y resultados parciales)
   unit/test_medicion_rag.py            pruebas de la medición por etapa, los registros, el costo, el uso faltante y el resumen
@@ -995,7 +999,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   limites_metrica.md       límites conocidos de la métrica y recomendación de uso
   resultados_clasificador_router.json  resultados de la medición real del clasificador del router, 24 llamadas con 256 tokens (se genera al correr medir_clasificador_router.py)
   decision_personalizacion.md  decisión de personalización del clasificador del router (borrador pendiente de revisión del autor)
-  ficha_diseno_funcional.md  ficha de diseño funcional: secciones 1 a 3 (las 4 y 5 quedan pendientes para el Bloque 34)
+  ficha_diseno_funcional.md  ficha de diseño funcional: las cinco secciones (11 criterios de aceptación y 5 hitos desde el Bloque 34)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```

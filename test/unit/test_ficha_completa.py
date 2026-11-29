@@ -243,6 +243,17 @@ def test_cli_criterio_sin_dato_es_aviso_y_sale_0(repo):
 
 # 8. Errores de formato y de coherencia
 
+def test_horas_exactamente_en_el_tope_no_son_error(tmp_path):
+    # tope = 20 - 4 = 16 h; H1 4.5 + H2 4,5 + H3 7 = 16.0
+    errores = errores_de(tmp_path, plan=PLAN.replace("H3 (5 h)", "H3 (7 h)"))
+    assert not any("los hitos suman" in e for e in errores)
+
+
+def test_horas_sobre_el_tope_por_media_hora_son_error(tmp_path):
+    errores = errores_de(tmp_path, plan=PLAN.replace("H3 (5 h)", "H3 (7.5 h)"))
+    assert "los hitos suman 16.5 h y el tope es 16.0 h" in errores
+
+
 def test_hito_con_horas_en_vez_de_h(tmp_path):
     errores = errores_de(tmp_path, plan=PLAN.replace("H3 (5 h)", "H3 (3 horas)"))
     assert any(e.startswith("1 hito(s) no siguen el formato") for e in errores)
