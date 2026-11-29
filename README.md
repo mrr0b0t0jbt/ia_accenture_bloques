@@ -754,6 +754,21 @@ Límites de la matriz: que el símbolo exista no prueba que la mitigación funci
 - Un turno del agente cortado por un tope o por un error no escribe traza, aunque ya se haya aprobado y ejecutado una acción de riesgo alto: la decisión queda solo en el JSON de salida y `scripts/revisar_trazas.py` no la ve.
 - `scripts/registrar_prompt.py --registrar` anexa una versión sin pasar por `SupervisionDespliegue`: el grafo solo lo usa `scripts/comparar_supervision.py`.
 
+## Diseño funcional: ficha y presupuesto de alcance (Bloque 33)
+
+La ficha de diseño funcional ([docs/ficha_diseno_funcional.md](docs/ficha_diseno_funcional.md)) tiene las secciones 1 a 3 completas (problema, requerimientos con su alcance y arquitectura con [diagrama](docs/diagrama_arquitectura_servicio.png)); las secciones 4 y 5 quedan como `[PENDIENTE]` para el Bloque 34. Perfil de egreso: Backend / Integración de APIs. Las cifras de costo del problema (15 vulnerabilidades al mes, 30 minutos cada una) son estimaciones del autor.
+
+```bash
+python crear_ficha.py                       # solo si la ficha no existe (no la sobrescribe)
+python verificar_ficha.py                   # desde la raíz del repositorio
+python scripts/presupuesto_alcance.py       # qué cabe en el presupuesto de horas
+```
+
+- **Presupuesto** (`scripts/presupuesto_alcance.py`): con 30 horas supuestas el neto es 15,0 h (30 % para pruebas, documentación y defensa y 20 % de imprevistos). La lista pide 49,5 h; entran RF-01, RF-02, RF-03, RF-04 y el contenedor (14,5 h) y quedan fuera RF-05 (no cabe), RF-06 (no cabe) y RF-07 (requiere sistemas reales). RF-05, la aprobación humana, queda como deseable aunque ya existe en el agente del Módulo 2: es una decisión anotada en la ficha, no un resultado automático. Las horas por funcionalidad y la marca de novedad son estimaciones del autor.
+- **Verificador** (`verificar_ficha.py`): el código de la clase mezclaba tabuladores y espacios y fallaba con `TabError`; esta versión usa solo espacios y conserva la lógica. Probado con las salidas que muestra la clase (esqueleto, ficha completa, diagrama ausente) y contra mutaciones de cada regla.
+- **Límites conocidos del verificador**: comprueba la forma, no el criterio. Solo comprueba que el archivo del diagrama exista (un PNG vacío pasa); una línea de alcance vacía (`Deseable:` sin nada) captura los RF de la línea siguiente porque el patrón usa `\s*`, así que una caja vacía se escribe `ninguno`; y la tilde no cambia ninguna palabra de la lista de soluciones, por lo que normalizar tildes no está probado con un caso real.
+- Los nombres de la sección 3 (Claude Sonnet 5.5, Chroma, Gemini, Orquestación, FastAPI, Docker) coinciden con los rótulos del diagrama; una prueba lo comprueba contra el `.dot`. FastAPI y Docker son diseño del MVP: el repositorio todavía no tiene servicio web ni `Dockerfile`.
+
 ## Ensayo real de rate limit
 
 Envía N peticiones seguidas a Claude pidiendo una respuesta de una sola palabra, para intentar provocar un 429 real del proveedor. Registra la petición del primer 429, las esperas del backoff, las llamadas HTTP y el costo:
@@ -820,6 +835,8 @@ pytest.ini                 limita pytest a test/unit
 README2.md                 guía de revisión del Gate 2: instalación, indexado, consulta, pruebas y evidencia por criterio
 test_gate2.py              las cuatro pruebas de los criterios no compensables del Gate 2 (fuera de test/unit: se corre aparte)
 verificar_entorno.py       comprueba Python, paquetes, claves (sin mostrarlas) e índice antes de la corrida final
+crear_ficha.py             crea el esqueleto de docs/ficha_diseno_funcional.md (no sobrescribe una ficha existente)
+verificar_ficha.py         comprueba la forma de las secciones 1 a 3 de la ficha; sale con 1 si hay errores
 src/
   api_claude_refactor.py   cliente de Claude: arma la petición, la envía con reintento, calcula y acumula el costo
   api_gemini.py            cliente de Gemini, solo comparativo (alternativa descartada, ver docs)
@@ -869,6 +886,7 @@ scripts/
   preparar_dataset_tuning.py     prepara y valida el dataset de tuning y muestra su balance, sin API ni claves
   decidir_personalizacion.py     aplica el método de decisión a un JSON de respuestas o estima el costo de etiquetar, sin API ni claves
   medir_clasificador_router.py   mide el formato y la exactitud del clasificador del router sobre el dataset de tuning (con costo)
+  presupuesto_alcance.py         presupuesto de horas del alcance: factor de novedad, reservas y qué entra al MVP (30 h supuestas)
 test/
   unit/test_api_claude_refactor.py     pruebas unitarias con mocks
   unit/test_api_gemini.py              pruebas minimas del manejo de errores del cliente Gemini, con mocks
@@ -903,6 +921,9 @@ test/
   unit/test_servicio_rag.py            pruebas del servicio del Gate 2: estados, citas, corte antes del modelo y logs sin contenido (13)
   unit/test_consultar_servicio.py      pruebas del script de consulta del servicio: topes, códigos de salida y registro JSON (16)
   unit/test_verificar_entorno.py       pruebas de verificar_entorno.py: versión mínima de Python, claves sin mostrar valores y lectura del .env solo del directorio actual (9)
+  unit/test_verificar_ficha.py           pruebas de verificar_ficha.py: errores, avisos, límites conocidos, ficha real y CLI
+  unit/test_crear_ficha.py               pruebas de crear_ficha.py: crea las cinco secciones y no sobrescribe
+  unit/test_presupuesto_alcance.py       pruebas del presupuesto: cifras de la clase, lista del proyecto y coherencia con la ficha
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
   unit/test_evaluar_recuperacion.py    pruebas del script de evaluación (Chroma real, embeddings falsos, topes, fallos y resultados parciales)
   unit/test_medicion_rag.py            pruebas de la medición por etapa, los registros, el costo, el uso faltante y el resumen
@@ -961,6 +982,9 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   limites_metrica.md       límites conocidos de la métrica y recomendación de uso
   resultados_clasificador_router.json  resultados de la medición real del clasificador del router, 24 llamadas con 256 tokens (se genera al correr medir_clasificador_router.py)
   decision_personalizacion.md  decisión de personalización del clasificador del router (borrador pendiente de revisión del autor)
+  ficha_diseno_funcional.md  ficha de diseño funcional: secciones 1 a 3 (las 4 y 5 quedan pendientes para el Bloque 34)
+  diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
+  diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```
 
 ## Problemas comunes

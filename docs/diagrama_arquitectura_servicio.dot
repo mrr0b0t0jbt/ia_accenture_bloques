@@ -1,0 +1,36 @@
+// Fuente del diagrama docs/diagrama_arquitectura_servicio.png (Bloque 33).
+// Regenerar: dot -Tpng -Gdpi=130 docs/diagrama_arquitectura_servicio.dot -o docs/diagrama_arquitectura_servicio.png
+// Los nombres propios de las cajas deben coincidir con los de la seccion 3 de docs/ficha_diseno_funcional.md.
+digraph arquitectura {
+    rankdir=LR;
+    fontname="DejaVu Sans";
+    node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="DejaVu Sans", fontsize=12];
+    edge [fontname="DejaVu Sans", fontsize=10];
+
+    usuario [label="Usuario", fillcolor="#ffffff"];
+
+    subgraph cluster_docker {
+        label="Contenedor Docker (frontera)";
+        style="dashed"; color="#555555"; fontsize=12;
+        api [label="Servicio FastAPI"];
+        orq [label="Orquestación\n(recuperación, filtro de inyección,\ngeneración con citas)"];
+        chroma [label="Chroma\n(vectorstore/, volumen)"];
+        inv [label="Inventario simulado\n(archivo JSON)"];
+    }
+
+    claude [label="Claude Sonnet 5.5 (API)", fillcolor="#fdf1e3"];
+    gemini [label="Gemini (API)\nembeddings", fillcolor="#fdf1e3"];
+    env [label="Clave en .env\n(fuera de la imagen)", shape=note, fillcolor="#f7f7f7"];
+
+    usuario -> api [label="pregunta"];
+    api -> usuario [label="respuesta JSON\ncon fuentes"];
+    api -> orq [label="pregunta"];
+    orq -> gemini [label="texto a vectorizar"];
+    orq -> chroma [label="vector de consulta"];
+    chroma -> orq [label="fragmentos con fuente"];
+    orq -> inv [label="CVE"];
+    inv -> orq [label="software afectado"];
+    orq -> claude [label="pregunta y\nfragmentos limpios"];
+    claude -> orq [label="respuesta"];
+    env -> orq [label="variables de entorno", style=dotted];
+}
