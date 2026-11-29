@@ -149,7 +149,7 @@ def test_los_campos_de_los_modelos_estan_documentados(cliente):
 def test_el_cuerpo_sin_pregunta_da_422(cliente):
     r = cliente.post("/consultas", json={"texto": "hola"})
     assert r.status_code == 422
-    assert r.json()["detail"][0]["loc"] == ["body", "pregunta"]
+    assert r.json()["campos"][0]["campo"] == "pregunta"
 
 
 def test_get_en_consultas_da_405(cliente):
