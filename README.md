@@ -810,6 +810,7 @@ python verificar_servicio.py          # comprobaciones sin red ni claves, con un
   | 500 | excepción no controlada | `{"codigo": "error_interno", "mensaje": "Ocurrio un error inesperado."}` |
 
 - **El 500 no devuelve el detalle de la excepción**, y el registro `servicio` solo anota el método, la ruta y el tipo (`RuntimeError`). Pero Starlette relanza la excepción después del manejador, así que **el log del servidor (uvicorn) sí imprime el traceback completo, con el mensaje**. No pongas secretos en los mensajes de las excepciones y trata ese log como información restringida. Sin `.env`, una consulta sigue dando 500, ahora con este cuerpo genérico.
+- **El 405 conserva la cabecera `Allow`** con los métodos permitidos (por ejemplo `POST` en `GET /consultas`).
 - **Tabla de casos** (`casos.py`): 4 válidos (V-01 a V-04) y 8 inválidos (I-01 a I-08) con el estado esperado y un fragmento que debe aparecer. Se ejecuta igual desde dentro y desde fuera. Una consulta "sin cobertura" (CA-03) no se incluye: con el índice falso no se puede reproducir y es de H2.
 
 Desde dentro (pytest con `TestClient`, sin sockets ni red):
@@ -826,7 +827,7 @@ python cliente_externo.py http://127.0.0.1:8000            # PASA/FALLA por caso
 python registrar_pruebas.py http://127.0.0.1:8000 --modo "indice y modelo falsos"   # escribe docs/registro_pruebas.md
 ```
 
-`registrar_pruebas.py` comprueba antes la cobertura de la tabla (al menos 3 válidos, 5 inválidos y que los inválidos esperen 404, 405 y 422), escribe la fecha, el servicio probado, el modo, el resultado y una fila por caso, y sale con 0 solo si todos se cumplen. Sin servicio, los dos scripts salen con un mensaje y código 1, sin traceback. Pruebas del bloque: 18 en `test_validacion_errores.py`, 20 en `test_casos_api.py` y 5 en `test_registrar_pruebas.py`.
+`registrar_pruebas.py` comprueba antes la cobertura de la tabla (al menos 3 válidos, 5 inválidos y que los inválidos esperen 404, 405 y 422), escribe la fecha, el servicio probado, el modo, el resultado y una fila por caso, y sale con 0 solo si todos se cumplen. Sin servicio, los dos scripts salen con un mensaje y código 1, sin traceback. Pruebas del bloque: 21 en `test_validacion_errores.py`, 25 en `test_casos_api.py` y 13 en `test_registrar_pruebas.py`.
 - **Dependencias**: se agregaron `fastapi==0.143.0` y `starlette==1.10.0` a `requirements.txt`. `uvicorn`, `pydantic` y `httpx2` conservan los pines que ya tenía el proyecto, más nuevos que los de la clase (uvicorn 0.46.0, pydantic 2.13.3, httpx2 2.13.0); con ellos los ejemplos de la clase dan el mismo resultado.
 
 ## Ensayo real de rate limit
