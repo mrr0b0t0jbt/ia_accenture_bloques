@@ -799,6 +799,7 @@ python verificar_servicio.py          # comprobaciones sin red ni claves, con un
 ### Validación, errores y pruebas HTTP (Bloque 36)
 
 - **Validación de la entrada**: `pregunta` se recorta (espacios al inicio y al final) y debe tener entre 3 y 500 caracteres. Una pregunta vacía, de solo espacios, de 2 caracteres o de 501 da 422; 3 y 500 exactos dan 200. Los límites 3 y 500 vienen del ejemplo de la clase; la ficha solo exige rechazar la cadena vacía (CA-07).
+- **Pregunta inválida que llega a la lógica**: `recuperacion.recuperar` lanza `PreguntaInvalida` (subclase de `ValueError`) con una pregunta vacía, de solo espacios o de más de 500 caracteres; `servicio/errores.py` la traduce a 422 con el formato único (`campos: [{campo: "pregunta", ...}]`), así que un llamador que no pase por `Consulta` ya no recibe 500. El máximo sale de `recuperacion.MAX_LONGITUD_PREGUNTA` también para `Consulta`. Un `ValueError` cualquiera (por ejemplo `k` inválido) sigue dando 500. El chequeo de longitud de `src/medicion_rag.py` sigue siendo propio.
 - **Formato único de error** (`servicio/errores.py`): todo error sale como `{"codigo", "mensaje"}` y los 422 agregan `campos` (lista de `{campo, problema}`; `cuerpo` si el problema es el cuerpo entero). El 422 no repite el valor recibido. `/openapi.json` declara el 422 y el 500 de `/consultas` con el modelo `ErrorRespuesta`. Ejemplos:
 
   | Estado | Cuándo | Cuerpo |
