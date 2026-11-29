@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
@@ -74,6 +75,32 @@ def test_una_comprobacion_que_lanza_una_excepcion_cuenta_como_fallida(capsys):
     assert "FALLA X-1" in salida
     assert "ZeroDivisionError" in salida
     assert "detalle interno" not in salida
+
+
+@pytest.mark.parametrize(
+    "primera, siguiente, ok_esperado",
+    [
+        ((200, {"respuesta": "r", "fuentes": []}), (200, {}), False),
+        ((422, {"codigo": "otro"}), (200, {}), False),
+        ((422, {"codigo": "entrada_invalida"}), (500, {}), False),
+        ((422, {"codigo": "entrada_invalida"}), (200, {}), True),
+    ],
+    ids=["acepta_vacia", "codigo_incorrecto", "siguiente_500", "todo_correcto"],
+)
+def test_ca_07_aislada(monkeypatch, primera, siguiente, ok_esperado):
+    class ClientePost:
+        def __init__(self):
+            self.respuestas = [primera, siguiente]
+
+        def post(self, ruta, json):
+            estado, cuerpo = self.respuestas.pop(0)
+            return SimpleNamespace(status_code=estado, json=lambda: cuerpo)
+
+    modulo = _cargar_verificador()
+    monkeypatch.setattr(modulo, "cliente", ClientePost())
+    ok, texto = modulo.ca_07()
+    assert ok is ok_esperado
+    assert isinstance(texto, str)
 
 
 def test_el_verificador_deja_las_dependencias_sin_construir():

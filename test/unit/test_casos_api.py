@@ -2,6 +2,7 @@
 import runpy
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx2
 import pytest
@@ -111,6 +112,32 @@ def test_cliente_externo_sin_servicio_sale_con_mensaje_y_sin_traceback(monkeypat
     # sys.exit con un texto: Python lo imprime en stderr y sale con codigo 1
     assert salida.value.code == "No se pudo conectar a http://127.0.0.1:9. Arranca el servicio."
     assert "Traceback" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "estado, texto, ok_esperado",
+    [(200, '{"estado": "nada"}', False), (500, '{"estado": "ok"}', False), (200, '{"estado": "ok"}', True)],
+    ids=["sin_fragmento", "estado_distinto", "ambos_correctos"],
+)
+def test_ejecutar_caso_exige_estado_y_fragmento(estado, texto, ok_esperado):
+    class ClienteMinimo:
+        def request(self, metodo, ruta, **opciones):
+            return SimpleNamespace(status_code=estado, text=texto)
+
+    caso = {"metodo": "GET", "ruta": "/salud", "estado": 200, "contiene": "ok"}
+    assert ejecutar_caso(ClienteMinimo(), caso) == (ok_esperado, estado, texto)
+
+
+@pytest.mark.parametrize("roto, codigo", [(True, 1), (False, 0)], ids=["caso_roto", "todo_cumplido"])
+def test_cliente_externo_main_sale_segun_el_resultado(monkeypatch, tmp_path, capsys, roto, codigo):
+    variante = _app_sin_min_length() if roto else app
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(httpx2, "Client", lambda **_: TestClient(variante, raise_server_exceptions=False))
+    monkeypatch.setattr(sys, "argv", ["cliente_externo.py", "http://127.0.0.1:1"])
+    with pytest.raises(SystemExit) as salida:
+        runpy.run_path(str(RAIZ / "cliente_externo.py"), run_name="__main__")
+    assert salida.value.code == codigo
+    assert ("FALLA" in capsys.readouterr().out) is roto
 
 
 def test_configurar_falsos_arma_una_app_que_responde(tmp_path):
