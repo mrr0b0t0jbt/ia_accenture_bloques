@@ -778,7 +778,7 @@ python verificar_ficha_completa.py      # desde la raíz: verifica las cinco sec
 
 - **Capas**: el verificador completo corre por capas (secciones 1 a 3, marcas pendientes en 4 y 5, criterios y plan, revisión cruzada) y se detiene en la primera capa con errores.
 - **Estado actual**: hoy termina con `ERROR: falta docs/revision_alcance.md: registra la revision cruzada`, porque el registro de la revisión cruzada (`docs/revision_alcance.md`) aún no existe; se escribirá como autorrevisión al día siguiente de terminar la ficha.
-- **Criterios futuros**: CA-10 (RNF-03) y CA-11 (RNF-04) están sin medir: no hay contenedor ni conjunto de 10 preguntas (el conjunto de preguntas del RAG, `JSON/casos_recuperacion.json`, tiene 8).
+- **Criterios futuros**: CA-10 (RNF-03) y CA-11 (RNF-04) están sin medir: el contenedor existe (Bloque 37) pero falta cronometrar el arranque desde cero en un equipo limpio, y no hay conjunto de 10 preguntas (el conjunto de preguntas del RAG, `JSON/casos_recuperacion.json`, tiene 8).
 - **Datos de diseño**: CA-04, CA-05, CA-06 y CA-11 describen datos que el repositorio todavía no tiene (fragmento inyectado de prueba, inventario simulado con Cola Brisa, conjunto de 10 preguntas).
 - **Código de la clase corregido** (`ficha_datos.py`, `resumen_ficha.py`, `verificar_ficha_completa.py`): mezclaba tabuladores y espacios (`TabError`) y traía tres expresiones regulares rotas por el formato (`patron_ca` y `patron_h` en `ficha_datos.py` y el patrón de hallazgos en `verificar_ficha_completa.py`) que leían 0 criterios y 0 hitos sin avisar. Los scripts usan solo espacios; las pruebas (`test/unit/test_ficha_completa.py`) fallan si las regex vuelven a leer 0 elementos o si aparece un tabulador.
 
@@ -794,7 +794,7 @@ python verificar_servicio.py          # comprobaciones sin red ni claves, con un
 - **Tres capas**: `servicio/esquemas.py` (contrato: modelos de Pydantic con descripciones y ejemplos), `servicio/logica.py` (funcionalidad sin HTTP: envuelve `servicio_rag`) y `servicio/main.py` (capa HTTP: `GET /salud` y `POST /consultas`, sin lógica de negocio; una prueba lo comprueba con `ast`).
 - **Arranque sin claves**: importar el servicio no abre el índice ni lee claves; `logica.py` los construye al atender la primera consulta. `/salud`, `/docs` y `/openapi.json` responden sin `.env`. Una consulta real necesita el índice `vectorstore/` y las claves de Gemini (embeddings) y de Claude; sin ellas responde 500 y el log del servidor dice qué clave falta (sin la pregunta).
 - **Verificador** (`verificar_servicio.py`): 5 comprobaciones: ARR-1 (arranca sin claves), DOC-1 y DOC-2 (documentación y descripción de cada campo), CA-01 y CA-07 (la pregunta vacía da 422 con `entrada_invalida` y la consulta válida siguiente responde 200) de la ficha. CA-02 a CA-04 son de H2 (índice real) y CA-05 y CA-06 de H4. ARR-1 mide lo que ocurre al importar el servicio, no la ausencia de claves en el entorno.
-- **Límites conocidos**: no hay `Dockerfile` (H3) ni endpoint de CVE (H4). Tampoco hay endpoint por identificador: el `/envios/{pedido_id}` de la clase no está en la ficha, así que el único 404 es el de ruta inexistente.
+- **Límites conocidos**: no hay endpoint de CVE (H4). Tampoco hay endpoint por identificador: el `/envios/{pedido_id}` de la clase no está en la ficha, así que el único 404 es el de ruta inexistente.
 
 ### Validación, errores y pruebas HTTP (Bloque 36)
 
@@ -830,6 +830,26 @@ python registrar_pruebas.py http://127.0.0.1:8000 --modo "indice y modelo falsos
 
 `registrar_pruebas.py` comprueba antes la cobertura de la tabla (al menos 3 válidos, 5 inválidos y que los inválidos esperen 404, 405 y 422), escribe la fecha, el servicio probado, el modo, el resultado y una fila por caso, y sale con 0 solo si todos se cumplen. Sin servicio, los dos scripts salen con un mensaje y código 1, sin traceback. Pruebas del bloque: 21 en `test_validacion_errores.py`, 25 en `test_casos_api.py` y 13 en `test_registrar_pruebas.py`.
 - **Dependencias**: se agregaron `fastapi==0.143.0` y `starlette==1.10.0` a `requirements.txt`. `uvicorn`, `pydantic` y `httpx2` conservan los pines que ya tenía el proyecto, más nuevos que los de la clase (uvicorn 0.46.0, pydantic 2.13.3, httpx2 2.13.0); con ellos los ejemplos de la clase dan el mismo resultado.
+
+### Contenedor (Bloque 37)
+
+Tercer hito del plan de la ficha (H3): el servicio se empaqueta en una imagen. Desde la raíz del repositorio:
+
+```bash
+podman build --format docker -t asistente-vulnerabilidades:0.2 .   # con Docker: docker build -t asistente-vulnerabilidades:0.2 .
+python verificar_dockerfile.py                                     # siete reglas del Dockerfile y el .dockerignore, sin construir ni usar red
+DOCKER_BIN=podman python verificar_imagen.py                       # levanta la imagen, la prueba por HTTP y la borra (con Docker: python verificar_imagen.py)
+podman run --rm -p 8000:8000 asistente-vulnerabilidades:0.2        # /salud, /docs y las consultas inválidas; una consulta real necesita el índice y las claves
+```
+
+- **Imagen**: `python:3.12-slim` (con Python 3.11 `pip install -r requirements.txt` falla, porque `requirements.txt` fija `numpy==2.5.4`). Copia primero `requirements.txt` e instala las librerías para reutilizar la caché de capas, y después copia `src/` y `servicio/` (el servicio importa los módulos de `src/`: sin esa carpeta el contenedor muere al arrancar con `ModuleNotFoundError`). Corre como el usuario `app` (uid 10001), declara un `HEALTHCHECK` sobre `/salud` y escucha en `0.0.0.0` dentro del contenedor. Instala el `requirements.txt` completo, con las librerías de pruebas incluidas; no se separó un archivo de desarrollo. Con Podman 5.8.9 la imagen pesa 742 MB.
+- **Lo que no entra**: el `.dockerignore` deja fuera `.env` y `.env.*`, `.git`, `.venv`, `.worktrees`, `.claude`, el índice `vectorstore/`, `trazas/`, `test/`, `docs/` y `JSON/`. La imagen no contiene claves ni el índice.
+- **Podman**: construye con `--format docker`. Con el formato OCI por omisión Podman descarta el `HEALTHCHECK` y `verificar_imagen.py` falla en IMG-6 con "sin healthcheck".
+- **`verificar_dockerfile.py`**: siete reglas (DF-1 a DF-7): base con versión fija o digest, dependencias antes del código, `--host 0.0.0.0` en el comando que realmente corre, usuario sin privilegios, sin secretos (en `ENV`, `ARG` ni en un `COPY` de `.env*`), `.dockerignore` junto al Dockerfile con lo sensible y `HEALTHCHECK`. La regla de secretos juzga por el nombre de la variable y por la forma del valor (`sk-`, `AIza`, `ghp_`): marca por exceso, por ejemplo `TOKENIZERS_PARALLELISM`.
+- **`verificar_imagen.py`**: seis comprobaciones (IMG-1 a IMG-6): la imagen existe, `/salud` responde, el proceso no es root, no hay `.env*`, `.git` ni `.venv` en `/app`, la tabla de casos pasa y el contenedor se declara sano. El binario sale de `DOCKER_BIN` (por omisión `docker`). IMG-5 ejecuta 10 de los 12 casos y lo dice en pantalla: V-01 y V-04 llaman al modelo y necesitan el índice y las claves, y no se miden aquí.
+- **Índice como volumen**: la ficha pide montar el índice. Chroma escribe al abrirlo, así que no se puede montar en solo lectura (`:ro` da "attempt to write a readonly database") y el usuario del contenedor debe poder escribir. Con Podman rootless funciona `--userns=keep-id:uid=10001,gid=10001` con `-v "$PWD/vectorstore:/app/vectorstore:Z"`: no cambia el dueño de la carpeta en el host (la opción `:U` sí lo cambia a un uid ajeno). La variante equivalente para Docker (`--user "$(id -u):$(id -g)"`) no está verificada.
+- **Medido el 2026-12-02** (Podman 5.8.9 rootless, imagen construida con `--format docker`): `verificar_dockerfile.py` 7 de 7, `verificar_imagen.py` 6 de 6 con 10 de 10 casos, y el índice se abrió desde el volumen con 29 documentos y una clave falsa, sin red.
+- **Límites conocidos**: CA-10 sigue sin medirse (falta cronometrar la construcción y el arranque desde cero, siguiendo solo este README, en un equipo limpio). No se probó con Docker: en el equipo de desarrollo el acceso al socket está denegado. Una consulta real dentro del contenedor (V-01 y V-04) necesita las claves, y cómo entregarlas sin guardarlas en la imagen es tema del Bloque 38.
 
 ## Ensayo real de rate limit
 
@@ -907,6 +927,10 @@ casos.py                   tabla de casos de la API (V- válidos, I- inválidos)
 cliente_externo.py         ejecuta la tabla de casos contra el servicio corriendo, por HTTP con httpx2; sale con 1 si algo falla
 lanzar_servicio_falso.py   arranca uvicorn en 127.0.0.1 con índice y modelo falsos (sin red ni claves)
 registrar_pruebas.py       ejecuta la tabla de casos y escribe docs/registro_pruebas.md
+Dockerfile                 imagen del servicio (python:3.12-slim): copia src/ y servicio/, corre como uid 10001, HEALTHCHECK sobre /salud (Bloque 37)
+.dockerignore              deja fuera de la imagen .env, .git, .venv, el índice, las pruebas y la documentación
+verificar_dockerfile.py    comprueba el Dockerfile y el .dockerignore con siete reglas (DF-1 a DF-7), sin construir ni usar red; sale con 1 si alguna falla
+verificar_imagen.py        levanta la imagen, comprueba salud, usuario, ausencia de claves y los casos sin modelo (IMG-1 a IMG-6) y la borra; sale con 1 si algo falla
 servicio/
   errores.py               formato único de error {codigo, mensaje, campos}: 422, 404, 405 y 500 genérico
   esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta, Salud, ErrorRespuesta y CampoInvalido con descripciones y ejemplos
@@ -1004,6 +1028,9 @@ test/
   unit/test_verificar_servicio.py        pruebas de verificar_servicio.py: cumple las cinco comprobaciones, CA-07 falla si se acepta la pregunta vacía, falla si responder rompe el contrato y deja las dependencias sin construir
   unit/test_validacion_errores.py        pruebas de la validación (límites 3 y 500, recorte) y del formato único de error (422, 404, 405, 500 sin detalle, OpenAPI)
   unit/test_casos_api.py                 la tabla de casos desde dentro, su cobertura, la detección de una validación rota, cliente_externo.py y lanzar_servicio_falso.py
+  unit/test_verificar_dockerfile.py      pruebas de verificar_dockerfile.py: cada regla DF con su Dockerfile malo, los huecos de la versión de la clase, el .dockerignore y los archivos reales
+  unit/test_verificar_imagen.py          pruebas de verificar_imagen.py con un docker simulado: comprobaciones, casos omitidos, binario configurable y limpieza
+  unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
   unit/test_evaluar_recuperacion.py    pruebas del script de evaluación (Chroma real, embeddings falsos, topes, fallos y resultados parciales)
