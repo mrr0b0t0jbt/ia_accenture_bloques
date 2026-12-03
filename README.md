@@ -18,34 +18,37 @@ Con Podman rootless no hay un servicio del motor: se levanta un socket y se apun
 
 ```bash
 podman system service --time=600 unix:///tmp/podman-compose.sock &
+PODMAN_SVC=$!
 export DOCKER_HOST=unix:///tmp/podman-compose.sock
 ```
+
+Ese servicio se apaga solo tras 10 minutos sin actividad (`--time=600`) y, cuando caduca, `docker compose` ya no encuentra el motor: si pasa ese tiempo entre `up` y `down`, vuelve a ejecutar los dos comandos. Al terminar, "Cómo detener" explica cómo cerrarlo.
 
 Para desarrollo y verificadores (opcional):
 
 - Python 3.12 o superior (se desarrolla con 3.14; `README2.md` registra pruebas con 3.12, 3.13 y 3.14, y con 3.11 `pip install -r requirements.txt` falla porque `requirements.txt` fija `numpy==2.5.4`)
-- Una API key de Anthropic ([console.anthropic.com](https://console.anthropic.com))
-- Opcional: una API key de Gemini, solo para `src/api_gemini.py` y `scripts/ejecutar_cadenas.py --proveedor gemini`
+- Una API key de Anthropic ([console.anthropic.com](https://console.anthropic.com)), solo para consultar el modelo
+- Opcional: una API key de Gemini ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)), para `src/api_gemini.py`, `scripts/ejecutar_cadenas.py --proveedor gemini` y los embeddings del servicio
 - El agente usa `langchain-classic` (`AgentExecutor`), fijado en `requirements.txt`
 
 ## Configuración
 
-Copia la plantilla .env.example y completa tus claves (`.env` está en `.gitignore`, nunca lo subas al repositorio):
+Copia la plantilla .env.example (`.env` está en `.gitignore`, nunca lo subas al repositorio). Para solo levantar el servicio puedes dejar las claves vacías; completa las que correspondan solo si vas a consultar el modelo:
 
 ```bash
 cp .env.example .env             # Linux / macOS
 # copy .env.example .env         # Windows
 ```
 
-| Variable | Obligatoria | Uso |
+| Variable | Hace falta | Uso |
 |---|---|---|
-| `CLAUDE_API_KEY` | sí | API key de Anthropic |
-| `GEMINI_API_KEY` | no | Solo para `src/api_gemini.py` y `scripts/ejecutar_cadenas.py --proveedor gemini`; en el servicio web, los embeddings de la consulta |
-| `ENTORNO` | no | Configuración, no un secreto: `desarrollo` (por omisión) o `produccion`. `GET /salud` la informa |
+| `CLAUDE_API_KEY` | para consultar el modelo | API key de Anthropic |
+| `GEMINI_API_KEY` | para consultas reales y Gemini | Solo para `src/api_gemini.py` y `scripts/ejecutar_cadenas.py --proveedor gemini`; en el servicio web, los embeddings de la consulta |
+| `ENTORNO` | nunca (tiene valor por omisión) | Configuración, no un secreto: `desarrollo` (por omisión) o `produccion`. `GET /salud` la informa |
 
 El servicio web (`servicio/config.py`) lee estas variables cuando se piden, nunca al importar, y no pisa las que ya estén definidas en el entorno (`load_dotenv` con `override=False`). `GET /salud` responde `estado`, `entorno`, `modelo` y `embeddings`; los dos últimos valen `configurado` o `sin clave` y nunca muestran la clave.
 
-Los secretos son `CLAUDE_API_KEY` y `GEMINI_API_KEY`; `ENTORNO` es configuración. El archivo `.env` no se sube a git y el contenedor recibe las variables al arrancar: no se guardan en ninguna imagen. `CLAUDE_API_KEY` es obligatoria para consultar el modelo; para solo levantar el servicio, cualquiera de las dos puede quedar vacía.
+Los secretos son `CLAUDE_API_KEY` y `GEMINI_API_KEY`; `ENTORNO` es configuración. El archivo `.env` no se sube a git y el contenedor recibe las variables al arrancar: no se guardan en ninguna imagen. Para solo levantar el servicio, cualquiera de las dos puede quedar vacía.
 
 ## Cómo arrancar
 
@@ -77,7 +80,7 @@ Sin claves ni índice, la API responde `/salud` y rechaza las preguntas inválid
 2. `curl http://127.0.0.1:8000/salud` debe responder, sin claves: `{"estado":"ok","entorno":"desarrollo","modelo":"sin clave","embeddings":"sin clave"}`.
 3. `curl http://127.0.0.1:8081/salud` debe responder `{"estado":"ok","api":"http://api:8000"}`: la interfaz llama a la API por el nombre del servicio.
 4. Una pregunta inválida debe llegar a la API a través de la interfaz y volver con su error: `curl -s -X POST -H 'Content-Type: application/json' -d '{"pregunta":"a"}' http://127.0.0.1:8081/preguntar` responde `entrada_invalida` (HTTP 422). En el navegador, http://127.0.0.1:8081 muestra una caja de texto y un botón.
-5. Opcional, con las dependencias de desarrollo (ver "Instalación para desarrollo"): `python verificar_stack.py` levanta la composición, la prueba por HTTP y la apaga siempre. Debe terminar con `7 de 7 comprobaciones cumplidas`. Sin claves omite V-01 y V-04, que necesitan el modelo, y lo dice en pantalla. `python verificar_stack.py --con-modelo` los incluye, llama al modelo y cuesta. Con Podman, define `DOCKER_HOST` como arriba.
+5. Opcional, con las dependencias de desarrollo (ver "Instalación para desarrollo"): `python verificar_stack.py` levanta la composición, la prueba por HTTP y la apaga siempre. Debe terminar con `7 de 7 comprobaciones cumplidas`. Sin claves omite V-01 y V-04, que necesitan el modelo, y lo dice en pantalla. `python verificar_stack.py --con-modelo` los incluye, llama al modelo y cuesta. Con Podman, define `DOCKER_HOST` como arriba. Este paso apaga al terminar la composición que dejaron los pasos 1 a 4, así que después de él esos pasos ya no se cumplen hasta que ejecutes `docker compose up -d --build --wait` otra vez. El paso 6 no la necesita: las imágenes sobreviven al apagado.
 6. Opcional: `python verificar_dockerfile.py` y `python verificar_dockerfile.py interfaz/Dockerfile` (7 de 7 cada uno, sin motor) y `python buscar_secretos.py asistente-vulnerabilidades/api:0.3` (5 de 5: con Podman, antepón `DOCKER_BIN=podman`; sin la imagen, SEC-5 se omite y el resumen lo dice).
 
 ## Cómo detener
@@ -88,11 +91,23 @@ docker compose down
 
 Elimina los contenedores y la red. Las imágenes quedan: para quitarlas también, `docker compose down --rmi local`.
 
+Con Podman, después cierra el servicio del socket y borra el archivo, porque `docker compose down` no lo hace:
+
+```bash
+kill "$PODMAN_SVC"
+rm -f /tmp/podman-compose.sock
+unset DOCKER_HOST
+```
+
+`PODMAN_SVC` guarda el pid que se anota al lanzar el servicio (ver "Requisitos"); si abriste otra terminal, búscalo con `pgrep -af 'podman system service'` y usa `kill <pid>`. Si el servicio caducó antes de ejecutar `down`, lanza otra vez los dos comandos de "Requisitos" y repite `docker compose down`.
+
+La primera construcción puede dejar activo un contenedor `buildx_buildkit_default`. `docker compose down` no lo apaga y no es parte del proyecto.
+
 ## Problemas frecuentes
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
-| `port is already allocated` o `address already in use` | Otro programa usa el 8000 o el 8081 | Detén ese programa o cambia el número de la izquierda en `ports` de `compose.yaml`; si lo cambias, actualiza también `API` e `INTERFAZ` al inicio de `verificar_stack.py` y este README |
+| `port is already allocated` o `address already in use` | Otro programa usa el 8000 o el 8081 | Detén ese programa o cambia el número de la izquierda en `ports` de `compose.yaml`; si lo cambias, actualiza también `API` e `INTERFAZ` al inicio de `verificar_stack.py` y este README. Si el error salió a mitad del arranque, la API queda arriba y la interfaz sin iniciar: ejecuta `docker compose down` antes de volver a subir |
 | `/salud` dice `sin clave` | No definiste la clave en `.env` | Es normal sin claves. Si las definiste, recrea los contenedores: `docker compose up -d --wait` |
 | La interfaz responde 502 `api_no_disponible` | La API no está disponible | `docker compose logs api` |
 | Una pregunta válida responde 500 `error_interno` | Sin claves y sin índice no hay con qué responder | Ver "Consultas reales" |
