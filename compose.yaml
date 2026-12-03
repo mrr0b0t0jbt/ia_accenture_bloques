@@ -1,0 +1,33 @@
+name: asistente-vulnerabilidades
+
+services:
+  api:
+    build: .
+    image: asistente-vulnerabilidades/api:0.3
+    environment:
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ENTORNO: ${ENTORNO:-desarrollo}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salud')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  interfaz:
+    build: ./interfaz
+    image: asistente-vulnerabilidades/interfaz:0.1
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8081:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salud')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      api:
+        condition: service_healthy

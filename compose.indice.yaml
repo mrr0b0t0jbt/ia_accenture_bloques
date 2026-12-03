@@ -1,0 +1,6 @@
+# Se suma a compose.yaml para consultas reales: COMPOSE_FILE=compose.yaml:compose.indice.yaml
+services:
+  api:
+    volumes:
+      - ./vectorstore:/app/vectorstore:Z
+    userns_mode: "keep-id:uid=10001,gid=10001"
