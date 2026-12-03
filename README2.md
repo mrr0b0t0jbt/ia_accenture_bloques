@@ -2,7 +2,7 @@
 
 Esta guía permite instalar el proyecto desde cero, indexar el corpus, hacer una consulta de punta a punta y comprobar los cuatro criterios no compensables y las seis dimensiones de la rúbrica del Gate 2. El detalle técnico de cada bloque está en [README.md](README.md); aquí solo se dice dónde está la evidencia y cómo comprobarla.
 
-Estado de lo medido: 2026-11-27, sobre el commit d5029d8 (`git archive` de `main`), suite de pruebas 1578 passed y `test_gate2.py` 4 passed con el `.venv` del repositorio. Además, el 2026-11-25, en copias limpias (`git archive` de `main` 16e66d6, que difiere de a2567d6 solo en documentos; entorno virtual nuevo, `pip install -r requirements.txt`, `pip check` sin conflictos, sin claves) con Python 3.12.16, 3.13.18 y 3.14.9: 1567 passed y 4 passed en las tres. `verificar_entorno.py` se probó también con un `.env` y un `vectorstore/` reales (copia aislada): sale con 0.
+Estado de lo medido: 2026-12-02, sobre el commit dc8693d (`git archive` de `main`), suite de pruebas 1854 passed y `test_gate2.py` 4 passed con el `.venv` del repositorio. Además, el 2026-11-25, en copias limpias (`git archive` de `main` 16e66d6, que difiere de a2567d6 solo en documentos; entorno virtual nuevo, `pip install -r requirements.txt`, `pip check` sin conflictos, sin claves) con Python 3.12.16, 3.13.18 y 3.14.9: 1567 passed y 4 passed en las tres. `verificar_entorno.py` se probó también con un `.env` y un `vectorstore/` reales (copia aislada): sale con 0.
 
 ## 1. Qué modelo usa el proyecto
 
@@ -69,7 +69,7 @@ Así, ninguna respuesta con texto del modelo sale sin al menos una cita real.
 
 ```bash
 python -m pytest test_gate2.py -v      # las 4 pruebas de los criterios no compensables
-python -m pytest -q                    # suite completa (1578 pruebas en d5029d8)
+python -m pytest -q                    # suite completa (1854 pruebas en dc8693d)
 ```
 
 Todas corren sin red ni claves (modelo y vector store falsos o en carpetas temporales). `test_gate2.py` está fuera de `test/unit/` a propósito y se ejecuta aparte, como pide el curso.
