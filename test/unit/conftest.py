@@ -111,3 +111,24 @@ def _sin_red(monkeypatch):
     monkeypatch.setattr(socket, "create_connection", _red_bloqueada)
     monkeypatch.setattr(socket, "getaddrinfo", _red_bloqueada)
     monkeypatch.setattr(socket, "gethostbyname", _red_bloqueada)
+
+
+# Bloque 38: la configuracion del servicio no lee el .env real ni las claves del entorno de quien corre la suite
+VARIABLES_DE_CONFIGURACION = ("CLAUDE_API_KEY", "GEMINI_API_KEY", "ENTORNO")
+
+
+@pytest.fixture(autouse=True)
+def _sin_configuracion_real(monkeypatch, tmp_path):
+    """config.RUTA_ENV apunta a un .env que no existe y las tres variables parten sin definir (setenv y luego delenv: monkeypatch las restaura aunque load_dotenv las defina).
+
+    El nombre importa: pytest ordena los autouse por nombre y monkeypatch debe crearse DESPUES de los guardianes _no_escribe_* para que se deshaga ANTES que ellos (test_conftest_guardian cambia de directorio con monkeypatch.chdir)."""
+    try:
+        from servicio import config
+    except ModuleNotFoundError as error:
+        if error.name != "servicio":
+            raise
+        return  # test_guardianes copia este conftest a un directorio vacio, donde no existe el paquete servicio
+    monkeypatch.setattr(config, "RUTA_ENV", tmp_path / "sin_env_real" / ".env")
+    for nombre in VARIABLES_DE_CONFIGURACION:
+        monkeypatch.setenv(nombre, "")
+        monkeypatch.delenv(nombre)

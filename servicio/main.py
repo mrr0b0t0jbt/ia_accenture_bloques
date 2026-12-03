@@ -1,7 +1,7 @@
 """Capa HTTP: la aplicación FastAPI y un endpoint por funcionalidad. Sin lógica de negocio: cada endpoint llama a servicio.logica."""
 from fastapi import FastAPI
 
-from servicio import errores, logica
+from servicio import config, errores, logica
 from servicio.esquemas import Consulta, ErrorRespuesta, Respuesta, Salud
 
 app = FastAPI(
@@ -14,8 +14,13 @@ errores.registrar(app)
 
 @app.get("/salud", response_model=Salud, tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    """Indica que el proceso está vivo; no usa ningún modelo ni el índice."""
-    return Salud(estado="ok")
+    """Indica que el proceso está vivo y si hay claves configuradas; no usa ningún modelo ni el índice y nunca devuelve una clave."""
+    return Salud(
+        estado="ok",
+        entorno=config.entorno(),
+        modelo=config.estado_modelo(),
+        embeddings=config.estado_embeddings(),
+    )
 
 
 @app.post(

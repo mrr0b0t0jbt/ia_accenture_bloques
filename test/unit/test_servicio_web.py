@@ -62,7 +62,7 @@ def _esquema(cliente):
 def test_salud_responde_ok(cliente):
     r = cliente.get("/salud")
     assert r.status_code == 200
-    assert r.json() == {"estado": "ok"}
+    assert r.json() == {"estado": "ok", "entorno": "desarrollo", "modelo": "sin clave", "embeddings": "sin clave"}
 
 
 def test_importar_el_servicio_no_carga_embeddings_ni_modelo():

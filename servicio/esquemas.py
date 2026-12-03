@@ -22,6 +22,9 @@ class Respuesta(BaseModel):
 
 class Salud(BaseModel):
     estado: str = Field(description="Estado del servicio: \"ok\" si el proceso está vivo.")
+    entorno: str = Field(description="Entorno de ejecución (ENTORNO): \"desarrollo\" o \"produccion\"; es configuración, no un secreto.")
+    modelo: str = Field(description="\"configurado\" si hay clave del modelo (CLAUDE_API_KEY), \"sin clave\" si no; nunca muestra la clave.")
+    embeddings: str = Field(description="\"configurado\" si hay clave de los embeddings (GEMINI_API_KEY), \"sin clave\" si no; nunca muestra la clave.")
 
 
 class CampoInvalido(BaseModel):
