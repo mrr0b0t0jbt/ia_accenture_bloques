@@ -36,7 +36,10 @@ cp .env.example .env             # Linux / macOS
 | Variable | Obligatoria | Uso |
 |---|---|---|
 | `CLAUDE_API_KEY` | sí | API key de Anthropic |
-| `GEMINI_API_KEY` | no | Solo para `src/api_gemini.py` y `scripts/ejecutar_cadenas.py --proveedor gemini` |
+| `GEMINI_API_KEY` | no | Solo para `src/api_gemini.py` y `scripts/ejecutar_cadenas.py --proveedor gemini`; en el servicio web, los embeddings de la consulta |
+| `ENTORNO` | no | Configuración, no un secreto: `desarrollo` (por omisión) o `produccion`. `GET /salud` la informa |
+
+El servicio web (`servicio/config.py`) lee estas variables cuando se piden, nunca al importar, y no pisa las que ya estén definidas en el entorno (`load_dotenv` con `override=False`). `GET /salud` responde `estado`, `entorno`, `modelo` y `embeddings`; los dos últimos valen `configurado` o `sin clave` y nunca muestran la clave.
 
 ## Ejecución
 
@@ -850,7 +853,26 @@ podman run --rm -p 8000:8000 asistente-vulnerabilidades:0.2        # /salud, /do
 - **Índice como volumen**: la ficha pide montar el índice. Chroma escribe al abrirlo, así que no se puede montar en solo lectura (`:ro` da "attempt to write a readonly database") y el usuario del contenedor debe poder escribir. Con Podman rootless funciona `--userns=keep-id:uid=10001,gid=10001` con `-v "$PWD/vectorstore:/app/vectorstore:Z"`: no cambia el dueño de la carpeta en el host (la opción `:U` sí lo cambia a un uid ajeno). La variante equivalente para Docker (`--user "$(id -u):$(id -g)"`) no está verificada.
 - **Medido el 2026-12-02** (Podman 5.8.9 rootless, imagen construida con `--format docker`): `verificar_dockerfile.py` 7 de 7, `verificar_imagen.py` 6 de 6 con 10 de 10 casos, y el índice se abrió desde el volumen con 29 documentos y una clave falsa, sin red.
 - **Medido con Docker el 2026-12-02**: la imagen se construyó con `docker build -t asistente-vulnerabilidades:0.2 .` y `verificar_imagen.py` dio 6 de 6 con 10 de 10 casos (salud `healthy`, proceso con uid 10001). Esa corrida no montó el índice como volumen.
-- **Límites conocidos**: CA-10 sigue sin medirse (falta cronometrar la construcción y el arranque desde cero, siguiendo solo este README, en un equipo limpio). Con Docker solo se midió la imagen (ver arriba), no el volumen del índice. Una consulta real dentro del contenedor (V-01 y V-04) necesita las claves, y cómo entregarlas sin guardarlas en la imagen es tema del Bloque 38.
+- **Límites conocidos**: CA-10 sigue sin medirse (falta cronometrar la construcción y el arranque desde cero, siguiendo solo este README, en un equipo limpio). Con Docker solo se midió la imagen (ver arriba), no el volumen del índice. Una consulta real dentro del contenedor (V-01 y V-04) necesita las claves, y cómo entregarlas sin guardarlas en la imagen se resuelve en la sección siguiente (Bloque 38).
+
+### Secretos fuera de la imagen (Bloque 38)
+
+Cuarto hito de la ficha: la imagen del Bloque 37 no lleva claves, y el contenedor las recibe al arrancar. Con las claves en `.env` (copiado de `.env.example`):
+
+```bash
+podman run --rm -p 8000:8000 --env-file .env asistente-vulnerabilidades:0.2   # con Docker: docker run ...
+python buscar_secretos.py                                                       # SEC-1 a SEC-4, sin imagen
+DOCKER_BIN=podman python buscar_secretos.py asistente-vulnerabilidades:0.2     # SEC-1 a SEC-5, con la imagen
+```
+
+- **Cuatro lugares por donde se filtra una clave** (los dos primeros se reprodujeron con un valor canario en una imagen de prueba): una instrucción `ENV` (queda en la configuración de la imagen y en su historial), un `ARG` con `--build-arg` (queda en la línea del `RUN` que lo usa, en el historial), un archivo copiado (`COPY .env` o `COPY . .` sin `.dockerignore`) y el repositorio o los registros. Por eso el `Dockerfile` no declara ninguna variable secreta y el `.dockerignore` deja fuera `.env` y `.env.*`.
+- **Tres formas de entregar variables al arrancar**, medidas con la imagen del proyecto: `-e NOMBRE=valor` (el valor queda en el historial de tu terminal), `--env-file .env` (la recomendada para secretos; si el archivo no existe, el motor falla con "no such file or directory") y `-e NOMBRE` sin valor (toma la variable de tu terminal; **si no está definida, no pasa nada y no avisa**: `/salud` dirá `sin clave`). Sin ninguna de las tres, la variable no existe dentro del contenedor.
+- **Qué protege y qué no**: lo entregado en ejecución no está en la imagen, y no aparece en los registros del contenedor (se comprobó). Pero sí se ve con `inspect` y con `exec ... env` sobre el contenedor en marcha: quien administra el motor puede leerlo. Esto no es una bóveda de secretos.
+- **`buscar_secretos.py`**: cinco comprobaciones (SEC-1 a SEC-5): sin valores con forma de secreto en los archivos que git conoce (`AIza` + 35 caracteres, `sk-ant-` y asignaciones a nombres con `KEY`, `TOKEN`, `SECRET` o `PASSWORD`), `.env` en `.gitignore`, `.env` no versionado, `.env.example` presente y sin valores, y una imagen que no guarda secretos en su entorno ni en su historial (consulta al motor de `DOCKER_BIN`, por omisión `docker`). Sale con 1 si alguna falla y no muestra valores completos: oculta el resto tras tres caracteres.
+- **Excepción conocida**: la imagen base `python:3.12-slim` declara `GPG_KEY` (la huella pública de quien firma CPython), que SEC-5 aceptaría como secreto. Se exime solo ese nombre exacto; `GPG_KEY_PASSPHRASE` o `MY_GPG_KEY` se siguen marcando.
+- **Límites conocidos**: solo reconoce nombres de variable en mayúsculas y dígitos (un `mi_api_key` en minúsculas no se detecta en SEC-5); sin imagen indicada, SEC-5 no revisa nada y aun así cuenta como cumplida (la pantalla dice "no se reviso"); no mira el historial de git ni revisa dependencias.
+- **Medido el 2026-12-02** (Podman 5.8.9 rootless): `buscar_secretos.py` da 5 de 5 sobre este repositorio y con la imagen construida desde el `Dockerfile`, y da FALLA en SEC-5 ("guarda 2 valores") sobre una imagen derivada con `GPG_KEY_PASSPHRASE` sembrada. La suite pasó con y sin `CLAUDE_API_KEY`, `GEMINI_API_KEY` y `ENTORNO` definidos en el entorno de quien la corre.
+- **Pruebas**: `test/unit/test_config.py` (24) y `test/unit/test_buscar_secretos.py` (83, con repositorios git temporales y un motor simulado, sin red ni Docker). Un fixture automático de `conftest.py` aísla el `.env` real y esas tres variables en cada prueba. Las pruebas arman con concatenaciones los textos que parecen secretos, para que el buscador no se marque a sí mismo.
 
 ## Ensayo real de rate limit
 
@@ -932,7 +954,10 @@ Dockerfile                 imagen del servicio (python:3.12-slim): copia src/ y 
 .dockerignore              deja fuera de la imagen .env, .git, .venv, el índice, las pruebas y la documentación
 verificar_dockerfile.py    comprueba el Dockerfile y el .dockerignore con siete reglas (DF-1 a DF-7), sin construir ni usar red; sale con 1 si alguna falla
 verificar_imagen.py        levanta la imagen, comprueba salud, usuario, ausencia de claves y los casos sin modelo (IMG-1 a IMG-6) y la borra; sale con 1 si algo falla
+buscar_secretos.py         comprueba que no hay secretos en los archivos, en .env, en .env.example ni en la imagen (SEC-1 a SEC-5); sale con 1 si algo falla (Bloque 38)
+.env.example               plantilla de variables sin valores: CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO (Bloque 38)
 servicio/
+  config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   errores.py               formato único de error {codigo, mensaje, campos}: 422, 404, 405 y 500 genérico
   esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta, Salud, ErrorRespuesta y CampoInvalido con descripciones y ejemplos
   logica.py                funcionalidad sin HTTP: envuelve servicio_rag y abre el índice y crea el modelo al atender la primera consulta
@@ -1025,6 +1050,8 @@ test/
   unit/test_crear_ficha.py               pruebas de crear_ficha.py: crea las cinco secciones y no sobrescribe
   unit/test_presupuesto_alcance.py       pruebas del presupuesto: cifras de la clase, lista del proyecto y coherencia con la ficha
   unit/test_ficha_completa.py            pruebas de ficha_datos.py, resumen_ficha.py y verificar_ficha_completa.py: regresión de las regex, defectos de la clase, revisión, tope de horas y ficha real
+  unit/test_config.py                    pruebas de servicio/config.py: valores por omisión, estados configurado y sin clave, el .env sin pisar el entorno y que ninguna clave aparece en los estados ni en /salud (24)
+  unit/test_buscar_secretos.py           pruebas de buscar_secretos.py: SEC-1 a SEC-5 con repositorios git temporales y un motor simulado, la excepción de GPG_KEY por nombre exacto y que el propio repositorio no tiene hallazgos (83)
   unit/test_servicio_web.py              pruebas del servicio web: endpoints, documentación, arranque sin claves, dependencias perezosas, registro sin la pregunta y capa HTTP sin lógica
   unit/test_verificar_servicio.py        pruebas de verificar_servicio.py: cumple las cinco comprobaciones, CA-07 falla si se acepta la pregunta vacía, falla si responder rompe el contrato y deja las dependencias sin construir
   unit/test_validacion_errores.py        pruebas de la validación (límites 3 y 500, recorte) y del formato único de error (422, 404, 405, 500 sin detalle, OpenAPI)
