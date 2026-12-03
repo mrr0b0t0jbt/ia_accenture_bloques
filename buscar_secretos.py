@@ -125,7 +125,7 @@ def imagen_limpia(imagen=None):
     sospechosos = []
     for linea in (entorno + "\n" + historial).splitlines():
         for m in ASIGNACION.finditer(linea):
-            if m.group(0).startswith(PUBLICOS_IMAGEN_BASE):
+            if re.split(r"[\s=:]", m.group(0), maxsplit=1)[0] in PUBLICOS_IMAGEN_BASE:
                 continue
             sospechosos.append(ocultar(m.group(1)))
     if sospechosos:

@@ -347,6 +347,18 @@ def test_sec5_la_excepcion_es_solo_para_gpg_key(monkeypatch):
     assert bs.imagen_limpia("x:1") == (False, "x:1 guarda 1 valores")
 
 
+@pytest.mark.parametrize("nombre", ["GPG_KEY_OTRA", "GPG_KEY_PASSPHRASE", "MY_GPG_KEY", "GPG_KEYS"])
+def test_sec5_la_excepcion_es_por_nombre_exacto_y_no_por_prefijo(monkeypatch, nombre):
+    _imagen_falsa(monkeypatch, entorno=f"{nombre}={CANARIO}", historial=f"|1 {nombre}={CANARIO} /bin/sh -c pip install")
+    assert bs.imagen_limpia("x:1") == (False, "x:1 guarda 2 valores")
+
+
+def test_sec5_la_exencion_vale_tambien_en_una_linea_de_historial_con_prefijo(monkeypatch):
+    huella = "7169605F62C751356D054A26A821E680E5FA6305"
+    _imagen_falsa(monkeypatch, historial=f"|1 GPG_KEY={huella} /bin/sh -c pip install")
+    assert bs.imagen_limpia("x:1")[0] is True
+
+
 @pytest.mark.parametrize("codigo_entorno, codigo_historial", [(1, 0), (0, 1), (125, 125)])
 def test_sec5_una_imagen_que_no_se_puede_inspeccionar_falla(monkeypatch, codigo_entorno, codigo_historial):
     _imagen_falsa(monkeypatch, codigo_entorno=codigo_entorno, codigo_historial=codigo_historial)
