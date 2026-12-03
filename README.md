@@ -6,7 +6,7 @@ La elección del modelo está justificada en [docs/decision_arquitectura.md](doc
 
 ## Requisitos
 
-- Python 3.14 (versión con la que se desarrolló; las dependencias están fijadas para ella)
+- Python 3.12 o superior (se desarrolla con 3.14; `README2.md` registra pruebas con 3.12, 3.13 y 3.14, y con 3.11 `pip install -r requirements.txt` falla porque `requirements.txt` fija `numpy==2.5.4`)
 - Una API key de Anthropic ([console.anthropic.com](https://console.anthropic.com))
 - Opcional: una API key de Gemini, solo para `src/api_gemini.py` y `scripts/ejecutar_cadenas.py --proveedor gemini`
 - El agente usa `langchain-classic` (`AgentExecutor`), fijado en `requirements.txt`
@@ -767,7 +767,7 @@ python scripts/presupuesto_alcance.py       # qué cabe en el presupuesto de hor
 - **Presupuesto** (`scripts/presupuesto_alcance.py`): con 30 horas supuestas el neto es 15,0 h (30 % para pruebas, documentación y defensa y 20 % de imprevistos). La lista pide 49,5 h; entran RF-01, RF-02, RF-03, RF-04 y el contenedor (14,5 h) y quedan fuera RF-05 (no cabe), RF-06 (no cabe) y RF-07 (requiere sistemas reales). RF-05, la aprobación humana, queda como deseable aunque ya existe en el agente del Módulo 2: es una decisión anotada en la ficha, no un resultado automático. Las horas por funcionalidad y la marca de novedad son estimaciones del autor.
 - **Verificador** (`verificar_ficha.py`): el código de la clase mezclaba tabuladores y espacios y fallaba con `TabError`; esta versión usa solo espacios y conserva la lógica. Probado con las salidas que muestra la clase (esqueleto, ficha completa, diagrama ausente) y contra mutaciones de cada regla.
 - **Límites conocidos del verificador**: comprueba la forma, no el criterio. Solo comprueba que el archivo del diagrama exista (un PNG vacío pasa); una línea de alcance vacía (`Deseable:` sin nada) captura los RF de la línea siguiente porque el patrón usa `\s*`, así que una caja vacía se escribe `ninguno`; y la tilde no cambia ninguna palabra de la lista de soluciones, por lo que normalizar tildes no está probado con un caso real.
-- Los nombres de la sección 3 (Claude Sonnet 5.5, Chroma, Gemini, Orquestación, FastAPI, Docker) coinciden con los rótulos del diagrama; una prueba lo comprueba contra el `.dot`. FastAPI y Docker son diseño del MVP en la ficha. Desde el Bloque 35 el repositorio tiene el servicio web (sección siguiente); sigue sin `Dockerfile`.
+- Los nombres de la sección 3 (Claude Sonnet 5.5, Chroma, Gemini, Orquestación, FastAPI, Docker) coinciden con los rótulos del diagrama; una prueba lo comprueba contra el `.dot`. FastAPI y Docker son diseño del MVP en la ficha. Desde el Bloque 35 el repositorio tiene el servicio web y desde el Bloque 37 su `Dockerfile` (sección siguiente); la imagen se verificó con Podman y con Docker.
 
 ### Criterios de aceptación y plan por hitos (Bloque 34)
 
@@ -849,7 +849,8 @@ podman run --rm -p 8000:8000 asistente-vulnerabilidades:0.2        # /salud, /do
 - **`verificar_imagen.py`**: seis comprobaciones (IMG-1 a IMG-6): la imagen existe, `/salud` responde, el proceso no es root, no hay `.env*`, `.git` ni `.venv` en `/app`, la tabla de casos pasa y el contenedor se declara sano. El binario sale de `DOCKER_BIN` (por omisión `docker`). IMG-5 ejecuta 10 de los 12 casos y lo dice en pantalla: V-01 y V-04 llaman al modelo y necesitan el índice y las claves, y no se miden aquí.
 - **Índice como volumen**: la ficha pide montar el índice. Chroma escribe al abrirlo, así que no se puede montar en solo lectura (`:ro` da "attempt to write a readonly database") y el usuario del contenedor debe poder escribir. Con Podman rootless funciona `--userns=keep-id:uid=10001,gid=10001` con `-v "$PWD/vectorstore:/app/vectorstore:Z"`: no cambia el dueño de la carpeta en el host (la opción `:U` sí lo cambia a un uid ajeno). La variante equivalente para Docker (`--user "$(id -u):$(id -g)"`) no está verificada.
 - **Medido el 2026-12-02** (Podman 5.8.9 rootless, imagen construida con `--format docker`): `verificar_dockerfile.py` 7 de 7, `verificar_imagen.py` 6 de 6 con 10 de 10 casos, y el índice se abrió desde el volumen con 29 documentos y una clave falsa, sin red.
-- **Límites conocidos**: CA-10 sigue sin medirse (falta cronometrar la construcción y el arranque desde cero, siguiendo solo este README, en un equipo limpio). No se probó con Docker: en el equipo de desarrollo el acceso al socket está denegado. Una consulta real dentro del contenedor (V-01 y V-04) necesita las claves, y cómo entregarlas sin guardarlas en la imagen es tema del Bloque 38.
+- **Medido con Docker el 2026-12-02**: la imagen se construyó con `docker build -t asistente-vulnerabilidades:0.2 .` y `verificar_imagen.py` dio 6 de 6 con 10 de 10 casos (salud `healthy`, proceso con uid 10001). Esa corrida no montó el índice como volumen.
+- **Límites conocidos**: CA-10 sigue sin medirse (falta cronometrar la construcción y el arranque desde cero, siguiendo solo este README, en un equipo limpio). Con Docker solo se midió la imagen (ver arriba), no el volumen del índice. Una consulta real dentro del contenedor (V-01 y V-04) necesita las claves, y cómo entregarlas sin guardarlas en la imagen es tema del Bloque 38.
 
 ## Ensayo real de rate limit
 
