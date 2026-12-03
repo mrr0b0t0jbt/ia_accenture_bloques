@@ -3,9 +3,11 @@
     python buscar_secretos.py [imagen]     # DOCKER_BIN elige el binario (docker por omision, o /usr/sbin/podman)
 
 SEC-1 a SEC-5: archivos sin valores con forma de secreto, .env ignorado por git, .env no versionado, .env.example sin
-secretos e imagen sin valores en su entorno ni en su historial (sin imagen, SEC-5 se omite). Nunca imprime un valor
-completo: solo tres caracteres y asteriscos. Es una red de seguridad, no un sustituto de revisar el diff antes del commit.
-Sale con 0 si cumple las cinco y con 1 si falla alguna.
+secretos e imagen sin valores en su entorno ni en su historial. Sin imagen, SEC-5 se omite y se imprime OMITE: no se
+revisa y no cuenta como cumplida. Nunca imprime un valor completo: solo tres caracteres y asteriscos. Es una red de
+seguridad, no un sustituto de revisar el diff antes del commit.
+SEC-1 solo reconoce nombres en mayusculas; SEC-4 y SEC-5 tambien nombres en minusculas o mixtos (mi_api_key).
+Sale con 0 si ninguna falla (una omitida no falla) y con 1 si falla alguna.
 """
 import os
 import re
@@ -22,6 +24,11 @@ NOMBRE_SECRETO = re.compile(rf"^{NOMBRE}$")
 VALOR = r"[^\s'\"$<{=][^\s'\"]{5,}"
 ASIGNACION = re.compile(rf"{NOMBRE}\s*[=:]\s*['\"]?({VALOR})")
 ASIGNACION_PY = re.compile(rf"{NOMBRE}\s*=\s*['\"]({VALOR})['\"]")
+# En .env.example y en el entorno de una imagen (SEC-4 y SEC-5) un nombre en minusculas o mixto tambien es un secreto.
+# En los archivos (SEC-1) no se aplica: marcaria argumentos como input_messages_key y prosa como "no es un secreto:".
+NOMBRE_ENTORNO = r"[A-Za-z0-9_]*(?i:KEY|TOKEN|SECRET|PASSWORD)[A-Za-z0-9_]*"
+NOMBRE_ENTORNO_SECRETO = re.compile(rf"^{NOMBRE_ENTORNO}$")
+ASIGNACION_ENTORNO = re.compile(rf"{NOMBRE_ENTORNO}\s*[=:]\s*['\"]?({VALOR})")
 
 # Variables que la imagen base python:*-slim declara y que son publicas
 # (huella GPG de los mantenedores de CPython), no un secreto.
@@ -106,7 +113,7 @@ def ejemplo_sin_valores():
     con_valor = []
     for linea in ruta.read_text(encoding="utf-8").splitlines():
         nombre, _, valor = linea.partition("=")
-        if NOMBRE_SECRETO.match(nombre.strip()) and valor.strip():
+        if NOMBRE_ENTORNO_SECRETO.match(nombre.strip()) and valor.strip():
             con_valor.append(nombre.strip())
     if con_valor:
         return False, f"secretos con valor: {con_valor}"
@@ -116,7 +123,7 @@ def ejemplo_sin_valores():
 def imagen_limpia(imagen=None):
     if imagen is None:
         if len(sys.argv) < 2:
-            return True, "sin imagen indicada: no se reviso"
+            return None, "sin imagen indicada: SEC-5 omitida, pasa el nombre de la imagen para revisarla"
         imagen = sys.argv[1]
     c1, entorno = docker_salida("image", "inspect", "-f", "{{range .Config.Env}}{{println .}}{{end}}", imagen)
     c2, historial = docker_salida("history", "--no-trunc", "--format", "{{.CreatedBy}}", imagen)
@@ -124,7 +131,7 @@ def imagen_limpia(imagen=None):
         return False, f"no se pudo inspeccionar {imagen}"
     sospechosos = []
     for linea in (entorno + "\n" + historial).splitlines():
-        for m in ASIGNACION.finditer(linea):
+        for m in ASIGNACION_ENTORNO.finditer(linea):
             if re.split(r"[\s=:]", m.group(0), maxsplit=1)[0] in PUBLICOS_IMAGEN_BASE:
                 continue
             sospechosos.append(ocultar(m.group(1)))
@@ -143,18 +150,24 @@ COMPROBACIONES = [
 
 
 def ejecutar():
-    cumplidas = 0
+    cumplidas = omitidas = 0
     for id_, descripcion, prueba in COMPROBACIONES:
         try:
             ok, evidencia = prueba()
         except Exception as error:
             ok, evidencia = False, f"error: {error!r}"
-        estado = "PASA " if ok else "FALLA"
+        estado = "OMITE" if ok is None else ("PASA " if ok else "FALLA")
         print(f"{estado} {id_} {descripcion} -> {evidencia}")
-        cumplidas += 1 if ok else 0
+        if ok is None:
+            omitidas += 1
+        elif ok:
+            cumplidas += 1
     total = len(COMPROBACIONES)
-    print(f"\n{cumplidas} de {total} comprobaciones cumplidas")
-    return cumplidas == total
+    resumen = f"\n{cumplidas} de {total} comprobaciones cumplidas"
+    if omitidas:
+        resumen += f" ({omitidas} omitida{'s' if omitidas > 1 else ''}, sin revisar)"
+    print(resumen)
+    return cumplidas + omitidas == total
 
 
 if __name__ == "__main__":

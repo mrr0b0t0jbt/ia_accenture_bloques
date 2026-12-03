@@ -267,6 +267,13 @@ def test_sec4_sin_env_example_falla(tmp_path, monkeypatch):
         ("CLAUDE_API_KEY=\nGEMINI_API_KEY=algo\n", False),
         ("GEMINI_API_KEY= \n", True),
         ("DB_PASSWORD=hunter2\n", False),
+        ("mi_api_key=algo\n", False),
+        ("Api_Key=algo\n", False),
+        ("mi_api_key=\n", True),
+        ("# nota: token=abc\n", True),
+        ("api_key_prod=algo\n", False),
+        ("# usar la api_key=algo\n", True),
+        ("api_key de la cuenta=algo\n", True),
     ],
 )
 def test_sec4_el_ejemplo_solo_puede_traer_secretos_vacios(tmp_path, monkeypatch, texto, ok):
@@ -286,7 +293,7 @@ def test_sec4_nombra_las_variables_con_valor_sin_mostrar_el_valor(tmp_path, monk
 def test_sec5_sin_imagen_se_omite(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["buscar_secretos.py"])
     llamadas = _imagen_falsa(monkeypatch, entorno=f"GEMINI_API_KEY={CANARIO}")
-    assert bs.imagen_limpia() == (True, "sin imagen indicada: no se reviso")
+    assert bs.imagen_limpia() == (None, "sin imagen indicada: SEC-5 omitida, pasa el nombre de la imagen para revisarla")
     assert llamadas == []
 
 
@@ -359,6 +366,34 @@ def test_sec5_la_exencion_vale_tambien_en_una_linea_de_historial_con_prefijo(mon
     assert bs.imagen_limpia("x:1")[0] is True
 
 
+@pytest.mark.parametrize("nombre", ["mi_api_key", "Api_Key", "my_token", "db_password", "client_secret", "gpg_key", "my_token_value"])
+def test_sec5_un_nombre_en_minusculas_o_mixto_tambien_cuenta(monkeypatch, nombre):
+    _imagen_falsa(monkeypatch, entorno=f"{nombre}={CANARIO}", historial=f"|1 {nombre}={CANARIO} /bin/sh -c pip install")
+    assert bs.imagen_limpia("x:1") == (False, "x:1 guarda 2 valores")
+
+
+@pytest.mark.parametrize(
+    "entorno",
+    ["python_version=3.12.15", "lang=C.UTF-8", "PYTHON_SHA256=" + "0" * 64, "mi_api_key=${MI_API_KEY}", "mi_api_key=corto", "mi_api_key="],
+)
+def test_sec5_los_nombres_sin_forma_de_secreto_y_los_valores_vacios_cortos_o_referencias_no_cuentan(monkeypatch, entorno):
+    _imagen_falsa(monkeypatch, entorno=entorno)
+    assert bs.imagen_limpia("x:1")[0] is True
+
+
+def test_sec5_tambien_se_detecta_la_forma_con_dos_puntos(monkeypatch):
+    _imagen_falsa(monkeypatch, entorno=f"token_api: {CANARIO}")
+    assert bs.imagen_limpia("x:1") == (False, "x:1 guarda 1 valores")
+
+
+def test_sec5_la_exencion_de_gpg_key_distingue_mayusculas(monkeypatch):
+    huella = "7169605F62C751356D054A26A821E680E5FA6305"
+    _imagen_falsa(monkeypatch, entorno=f"GPG_KEY={huella}")
+    assert bs.imagen_limpia("x:1")[0] is True
+    _imagen_falsa(monkeypatch, entorno=f"Gpg_Key={huella}")
+    assert bs.imagen_limpia("x:1")[0] is False
+
+
 @pytest.mark.parametrize("codigo_entorno, codigo_historial", [(1, 0), (0, 1), (125, 125)])
 def test_sec5_una_imagen_que_no_se_puede_inspeccionar_falla(monkeypatch, codigo_entorno, codigo_historial):
     _imagen_falsa(monkeypatch, codigo_entorno=codigo_entorno, codigo_historial=codigo_historial)
@@ -404,6 +439,36 @@ def test_ejecutar_imprime_cada_resultado_y_el_total(monkeypatch, capsys):
     assert "1 de 3 comprobaciones cumplidas" in salida
 
 
+def test_ejecutar_una_comprobacion_omitida_no_falla_ni_cuenta_como_cumplida(monkeypatch, capsys):
+    monkeypatch.setattr(bs, "COMPROBACIONES", [("SEC-1", "uno", lambda: (True, "bien")), ("SEC-2", "dos", lambda: (None, "nada"))])
+    assert bs.ejecutar() is True
+    salida = capsys.readouterr().out
+    assert "PASA  SEC-1 uno -> bien" in salida
+    assert "OMITE SEC-2 dos -> nada" in salida
+    assert "1 de 2 comprobaciones cumplidas (1 omitida, sin revisar)" in salida
+
+
+def test_ejecutar_cuenta_las_omitidas_en_plural_y_una_falla_sigue_fallando(monkeypatch, capsys):
+    monkeypatch.setattr(
+        bs,
+        "COMPROBACIONES",
+        [("SEC-1", "uno", lambda: (None, "a")), ("SEC-2", "dos", lambda: (None, "b")), ("SEC-3", "tres", lambda: (False, "mal"))],
+    )
+    assert bs.ejecutar() is False
+    assert "0 de 3 comprobaciones cumplidas (2 omitidas, sin revisar)" in capsys.readouterr().out
+
+
+def test_ejecutar_con_imagen_cumple_las_cinco_y_no_omite_nada(tmp_path, monkeypatch, capsys):
+    _bueno(tmp_path, monkeypatch)
+    monkeypatch.setattr(sys, "argv", ["buscar_secretos.py", "x:1"])
+    _imagen_falsa(monkeypatch, entorno="PATH=/usr/bin", historial="RUN pip install")
+    assert bs.ejecutar() is True
+    salida = capsys.readouterr().out
+    assert "PASA  SEC-5 imagen sin secretos -> x:1 no guarda valores de secretos" in salida
+    assert "5 de 5 comprobaciones cumplidas" in salida
+    assert "omitida" not in salida and "OMITE" not in salida
+
+
 def test_el_script_sale_con_0_en_un_repositorio_limpio_y_no_imprime_la_clave(tmp_path, monkeypatch, capsys):
     _bueno(tmp_path, monkeypatch)
     monkeypatch.setattr(sys, "argv", ["buscar_secretos.py"])
@@ -411,7 +476,8 @@ def test_el_script_sale_con_0_en_un_repositorio_limpio_y_no_imprime_la_clave(tmp
         runpy.run_path(str(RAIZ / "buscar_secretos.py"), run_name="__main__")
     assert salida.value.code == 0
     texto = capsys.readouterr().out
-    assert "5 de 5 comprobaciones cumplidas" in texto
+    assert "4 de 5 comprobaciones cumplidas (1 omitida, sin revisar)" in texto
+    assert "OMITE SEC-5" in texto
     assert CANARIO not in texto
 
 
@@ -422,11 +488,19 @@ def test_el_script_sale_con_1_si_falla_alguna_y_no_imprime_valores(tmp_path, mon
         runpy.run_path(str(RAIZ / "buscar_secretos.py"), run_name="__main__")
     assert salida.value.code == 1
     texto = capsys.readouterr().out
-    assert "1 de 5 comprobaciones cumplidas" in texto
+    assert "0 de 5 comprobaciones cumplidas (1 omitida, sin revisar)" in texto
     assert "FALLA SEC-1" in texto and "FALLA SEC-2" in texto and "FALLA SEC-3" in texto and "FALLA SEC-4" in texto
     assert "CANARIO" not in texto and CLAVE_GOOGLE not in texto
 
 
 def test_el_propio_repositorio_no_tiene_valores_con_forma_de_secreto(monkeypatch):
     monkeypatch.chdir(RAIZ)
+    assert bs.buscar_en_archivos() == []
+
+
+def test_los_nombres_en_minusculas_se_reconocen_en_el_entorno_pero_no_en_los_archivos(tmp_path, monkeypatch):
+    assert bs.NOMBRE_ENTORNO_SECRETO.match("mi_api_key") is not None
+    assert bs.NOMBRE_SECRETO.match("mi_api_key") is None
+    codigo = 'cadena = Config(input_messages_key="entrada", history_messages_key="chat_history")\n'
+    _repo(tmp_path, monkeypatch, {"agente.py": codigo, "nota.md": "no es un secreto: usa la clave de tu cuenta\n"}, ["agente.py", "nota.md"])
     assert bs.buscar_en_archivos() == []
