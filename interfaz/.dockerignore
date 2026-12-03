@@ -1,0 +1,7 @@
+.git
+.venv
+.env
+.env.*
+vectorstore
+__pycache__
+*.pyc
