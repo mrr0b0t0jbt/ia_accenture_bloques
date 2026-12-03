@@ -1,0 +1,192 @@
+# Estructura del repositorio
+
+Árbol de archivos con una línea por cada uno. Volver al [README](../README.md) o a la [guía por bloques](guia_por_bloques.md).
+
+
+```
+pytest.ini                 limita pytest a test/unit y agrega src y la raíz al path
+README2.md                 guía de revisión del Gate 2: instalación, indexado, consulta, pruebas y evidencia por criterio
+test_gate2.py              las cuatro pruebas de los criterios no compensables del Gate 2 (fuera de test/unit: se corre aparte)
+verificar_entorno.py       comprueba Python, paquetes, claves (sin mostrarlas) e índice antes de la corrida final
+crear_ficha.py             crea el esqueleto de docs/ficha_diseno_funcional.md (no sobrescribe una ficha existente)
+verificar_ficha.py         comprueba la forma de las secciones 1 a 3 de la ficha; sale con 1 si hay errores
+ficha_datos.py             lee de la ficha los criterios de aceptación, los hitos, las horas disponibles y el margen (módulo de apoyo, no se ejecuta solo)
+resumen_ficha.py           resumen para el revisor: conteos, horas planificadas frente al tope y huecos de cobertura entre criterios e hitos
+verificar_ficha_completa.py  comprueba las cinco secciones y la revisión cruzada (docs/revision_alcance.md); sale con 1 si hay errores
+verificar_servicio.py      comprueba el servicio web (arranque sin claves, documentación, CA-01 y CA-07) con un índice y un modelo falsos; sale con 1 si algo falla
+casos.py                   tabla de casos de la API (V- válidos, I- inválidos) y ejecutar_caso, para cualquier cliente con .request()
+cliente_externo.py         ejecuta la tabla de casos contra el servicio corriendo, por HTTP con httpx2; sale con 1 si algo falla
+lanzar_servicio_falso.py   arranca uvicorn en 127.0.0.1 con índice y modelo falsos (sin red ni claves)
+registrar_pruebas.py       ejecuta la tabla de casos y escribe docs/registro_pruebas.md
+Dockerfile                 imagen del servicio (python:3.12-slim): copia src/ y servicio/, corre como uid 10001, HEALTHCHECK sobre /salud (Bloque 37)
+.dockerignore              deja fuera de la imagen .env, .git, .venv, el índice, las pruebas y la documentación
+verificar_dockerfile.py    comprueba el Dockerfile y el .dockerignore con siete reglas (DF-1 a DF-7), sin construir ni usar red; sale con 1 si alguna falla
+verificar_imagen.py        levanta la imagen, comprueba salud, usuario, ausencia de claves y los casos sin modelo (IMG-1 a IMG-6) y la borra; sale con 1 si algo falla
+buscar_secretos.py         comprueba que no hay secretos en los archivos, en .env, en .env.example ni en la imagen (SEC-1 a SEC-5); sale con 1 si algo falla (Bloque 38)
+.env.example               plantilla de variables sin valores: CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO (Bloque 38)
+servicio/
+  config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
+  errores.py               formato único de error {codigo, mensaje, campos}: 422, 404, 405 y 500 genérico
+  esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta, Salud, ErrorRespuesta y CampoInvalido con descripciones y ejemplos
+  logica.py                funcionalidad sin HTTP: envuelve servicio_rag y abre el índice y crea el modelo al atender la primera consulta
+  main.py                  capa HTTP con FastAPI: GET /salud y POST /consultas, sin lógica de negocio (uvicorn servicio.main:app)
+src/
+  api_claude_refactor.py   cliente de Claude: arma la petición, la envía con reintento, calcula y acumula el costo
+  api_gemini.py            cliente de Gemini, solo comparativo (alternativa descartada, ver docs)
+  main.py                  prueba de conexión
+  pipeline_texto.py        limpieza, tokenización y coincidencia por palabras
+  metricas_texto.py        precisión, cobertura y F1 sobre tokens, contando repeticiones
+  modelo_langchain.py      crea el ChatAnthropic de Sonnet 5.5 a pedido
+  modelo_gemini.py         crea el ChatGoogleGenerativeAI de Gemini 3.5 Flash-Lite a pedido
+  cadena_tres_pasos.py     chain de tres pasos: aviso, puntos clave, lenguaje simple, checklist
+  enrutamiento.py          clasifica mensajes, los envía a la ruta de su categoría y controla los fallos
+  herramientas_agente.py   herramientas del agente: documentación, cálculo seguro con ast, CVE de laboratorio y aislamiento simulado con aprobación
+  agente.py                agente con herramientas, traza de decisión, memoria por sesión y normalización de la salida
+  supervision.py           aprobación humana con plazo, registro de decisiones y topes de aprobaciones por turno y por corrida
+  supervision_despliegue.py  grafo de langgraph (proponer, supervisar, desplegar) que envuelve la aprobación para desplegar versiones de prompts; InMemorySaver o SqliteSaver
+  matriz_riesgos.py          matriz de riesgos: puntaje, categoría, marca de límite y validación de evidencias contra el código con ast
+  trazas.py                trazas JSONL por turno y marcas para su revisión
+  embeddings_gemini.py     crea los embeddings de Gemini a pedido y clasifica los errores de la API (límite, clave u otro)
+  indexacion.py            carga y valida el corpus, lo parte en chunks con ids deterministas e indexa en Chroma de forma idempotente
+  recuperacion.py          recuperación con distancia, contexto numerado, prompt que trata el contexto como datos y verificación de citas
+  metricas_recuperacion.py precisión, exhaustividad y F1 de la recuperación por chunk y validación de los casos de evaluación
+  medicion_rag.py          mide la latencia por etapa (embed, búsqueda, generación) y el costo de una consulta RAG y resume los registros
+  dataset_tuning.py        valida de forma estricta el dataset de tuning (texto, salida JSON, formato canónico, duplicados) y calcula su balance, sin API
+  decision_personalizacion.py  método de decisión entre RAG, fine-tuning y PEFT con booleanos estrictos, costo de etiquetado y esqueleto del documento, sin API
+  medicion_clasificador.py     clasifica la respuesta cruda del router (exacta, válida, correcta) y resume el formato contra el umbral de la clase
+  registro_estructurado.py     logs JSON de una línea sin contenido, `trace_id` por contexto, huellas, consumo y handler de callbacks de LangChain
+  defensa_inyeccion.py         detector de inyección con dos vistas del texto, filtro de documentos y mensajes de sistema y humano
+  registro_prompts.py          registro de versiones de prompts en JSONL de solo anexar: huella, cadena de versiones, lectura estricta y comparación con el código
+  consulta_rag.py              consulta RAG instrumentada: prepara (recupera y filtra), responde (modelo, consumo y citas) y procesa con un `trace_id` por consulta
+  servicio_rag.py              servicio RAG del Gate 2: ejecutar_servicio y consultar; corta antes del modelo sin contexto confiable y exige al menos una cita válida
+scripts/
+  ensayo_rate_limit_simulado.py  ensayo de rate limit simulado con mocks
+  ejecutar_pipeline.py           pipeline de texto sobre respuestas reales de Claude (con costo)
+  ejecutar_metricas.py           precisión, cobertura y F1 sobre respuestas reales de Claude (con costo)
+  ensayo_rate_limit_real.py      ensayo de rate limit real contra Claude (con costo)
+  ejecutar_cadenas.py            chain de tres pasos y enrutamiento sobre respuestas reales de Claude o Gemini (con costo)
+  ejecutar_agente.py             agente con herramientas y memoria sobre respuestas reales de Claude, con topes de llamadas y de gasto, aprobación y trazas (con costo)
+  revisar_trazas.py              revisa las trazas del agente y marca candidatos a revisar (sin costo)
+  indexar_corpus.py              revisa (sin API) o indexa el corpus en Chroma con embeddings de Gemini
+  consultar_corpus.py            recuperación semántica con embeddings de Gemini y respuestas de Claude con citas verificadas, filtro de inyección y logs JSON opcionales (con costo)
+  consultar_servicio.py          consulta de punta a punta con el servicio del Gate 2 (llamada real a Gemini y Claude; exige --confirmar-api-real)
+  evaluar_recuperacion.py        evalúa la recuperación por chunk con embeddings de Gemini, sin llamar a Claude (con costo en embeddings)
+  medir_latencia_costo.py        mide la latencia por etapa y el costo del flujo RAG con Gemini y Claude y anexa un registro por llamada (con costo)
+  preflight_rag.py               revisa sin API el índice (conteo e ids contra el corpus) y que el directorio esté ignorado por git
+  registrar_prompt.py            lista, verifica contra el código, registra y compara versiones del prompt del RAG (sin API ni red)
+  comparar_supervision.py        compara la aprobación previa con el grafo de supervisión con las mismas 10 respuestas (sin API ni red)
+  matriz_riesgos.py              tabla de la matriz de riesgos; sale con 1 si es inválida o una evidencia no existe (sin API ni red)
+  preparar_dataset_tuning.py     prepara y valida el dataset de tuning y muestra su balance, sin API ni claves
+  decidir_personalizacion.py     aplica el método de decisión a un JSON de respuestas o estima el costo de etiquetar, sin API ni claves
+  medir_clasificador_router.py   mide el formato y la exactitud del clasificador del router sobre el dataset de tuning (con costo)
+  presupuesto_alcance.py         presupuesto de horas del alcance: factor de novedad, reservas y qué entra al MVP (30 h supuestas)
+test/
+  unit/test_api_claude_refactor.py     pruebas unitarias con mocks
+  unit/test_api_gemini.py              pruebas minimas del manejo de errores del cliente Gemini, con mocks
+  unit/test_pipeline_texto.py          pruebas del pipeline de texto
+  unit/test_ejecutar_pipeline.py       pruebas del script del pipeline, con mocks
+  unit/test_metricas_texto.py          pruebas de las métricas de texto
+  unit/test_ejecutar_metricas.py       pruebas del script de métricas, con mocks
+  unit/test_ensayo_rate_limit_real.py  pruebas del ensayo real, con mocks
+  unit/test_modelo_langchain.py        pruebas de crear_modelo y de su validación, sin red
+  unit/test_modelo_gemini.py           pruebas de crear_modelo_gemini y del armado de su petición, sin red
+  unit/test_cadena_tres_pasos.py       pruebas de la chain de tres pasos, con mocks
+  unit/test_enrutamiento.py            pruebas del enrutamiento condicional, con mocks
+  unit/test_orquestacion.py            pruebas de los fallos controlados y del flujo completo, con mocks
+  unit/test_ejecutar_cadenas.py        pruebas del script de las cadenas, con un modelo falso
+  unit/modelo_falso_herramientas.py    modelo falso con guion y bind_tools para probar el agente (sin pruebas propias)
+  unit/test_herramientas_agente.py     pruebas de las herramientas, del evaluador seguro y de la herramienta de riesgo alto
+  unit/test_agente.py                  pruebas del agente: elección de herramienta, traza, max_iterations
+  unit/test_memoria_agente.py          pruebas de la memoria: historial, aislamiento de sesiones y normalización
+  unit/test_ejecutar_agente.py         pruebas del script del agente, con un modelo falso
+  unit/test_supervision.py             pruebas de la aprobación (pipes, pty), el registro y los topes
+  unit/test_trazas.py                  pruebas de las trazas, su lectura validada y su revisión
+  unit/test_limites_autonomia.py       pruebas que cruzan el documento de límites con el código
+  unit/test_conftest_guardian.py       prueba del guardián que impide que la suite escriba en las trazas reales
+  unit/conftest.py                     guardianes automáticos: fallan una prueba que escriba en trazas/trazas_agente.jsonl, en vectorstore/, en docs/resultados_evaluacion_recuperacion.json, en docs/registros_latencia_costo.jsonl, en docs/resultados_clasificador_router.json o en docs/registro_prompts.jsonl; y una guarda de red que falla cualquier prueba que intente conectarse
+  unit/test_conftest_guardian.py       pruebas de las funciones que miden el estado de trazas/ y vectorstore/
+  unit/test_guardianes.py              prueba, en un pytest aparte, que los seis guardianes fallan de verdad
+  unit/embeddings_falsos.py            embeddings falsos por tema para probar el orden de recuperación (sin pruebas propias)
+  unit/test_indexacion.py              pruebas de la indexación con Chroma real y embeddings falsos
+  unit/test_indexar_corpus.py          pruebas del script de indexación (modo revisión, errores de la API)
+  unit/test_recuperacion.py            pruebas de la recuperación, el contexto numerado, el prompt y las citas
+  unit/test_consultar_corpus.py        pruebas del script de consulta, con un modelo falso
+  unit/test_servicio_rag.py            pruebas del servicio del Gate 2: estados, citas, corte antes del modelo y logs sin contenido (13)
+  unit/test_consultar_servicio.py      pruebas del script de consulta del servicio: topes, códigos de salida y registro JSON (16)
+  unit/test_verificar_entorno.py       pruebas de verificar_entorno.py: versión mínima de Python, claves sin mostrar valores y lectura del .env solo del directorio actual (9)
+  unit/test_verificar_ficha.py           pruebas de verificar_ficha.py: errores, avisos, límites conocidos, ficha real y CLI
+  unit/test_crear_ficha.py               pruebas de crear_ficha.py: crea las cinco secciones y no sobrescribe
+  unit/test_presupuesto_alcance.py       pruebas del presupuesto: cifras de la clase, lista del proyecto y coherencia con la ficha
+  unit/test_ficha_completa.py            pruebas de ficha_datos.py, resumen_ficha.py y verificar_ficha_completa.py: regresión de las regex, defectos de la clase, revisión, tope de horas y ficha real
+  unit/test_config.py                    pruebas de servicio/config.py: valores por omisión, estados configurado y sin clave, el .env sin pisar el entorno y que ninguna clave aparece en los estados ni en /salud (24)
+  unit/test_buscar_secretos.py           pruebas de buscar_secretos.py: SEC-1 a SEC-5 con repositorios git temporales y un motor simulado, la excepción de GPG_KEY por nombre exacto y que el propio repositorio no tiene hallazgos (109)
+  unit/test_servicio_web.py              pruebas del servicio web: endpoints, documentación, arranque sin claves, dependencias perezosas, registro sin la pregunta y capa HTTP sin lógica
+  unit/test_verificar_servicio.py        pruebas de verificar_servicio.py: cumple las cinco comprobaciones, CA-07 falla si se acepta la pregunta vacía, falla si responder rompe el contrato y deja las dependencias sin construir
+  unit/test_validacion_errores.py        pruebas de la validación (límites 3 y 500, recorte) y del formato único de error (422, 404, 405, 500 sin detalle, OpenAPI)
+  unit/test_casos_api.py                 la tabla de casos desde dentro, su cobertura, la detección de una validación rota, cliente_externo.py y lanzar_servicio_falso.py
+  unit/test_verificar_dockerfile.py      pruebas de verificar_dockerfile.py: cada regla DF con su Dockerfile malo, los huecos de la versión de la clase, el .dockerignore y los archivos reales
+  unit/test_verificar_imagen.py          pruebas de verificar_imagen.py con un docker simulado: comprobaciones, casos omitidos, binario configurable y limpieza
+  unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
+  unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
+  unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
+  unit/test_evaluar_recuperacion.py    pruebas del script de evaluación (Chroma real, embeddings falsos, topes, fallos y resultados parciales)
+  unit/test_medicion_rag.py            pruebas de la medición por etapa, los registros, el costo, el uso faltante y el resumen
+  unit/test_medir_latencia_costo.py    pruebas del script de medición (Chroma real, embeddings y modelo falsos, topes, fallos y archivo de solo anexar)
+  unit/test_preflight_rag.py           pruebas del chequeo previo del flujo RAG, sin API
+  unit/test_dataset_tuning.py          pruebas del validador y del balance del dataset de tuning, con la restricción de la API de desarrolladores fijada sin red
+  unit/test_preparar_dataset_tuning.py pruebas del script del dataset de tuning (salidas, códigos de salida, texto hostil y que no usa API)
+  unit/test_decision_personalizacion.py  pruebas del método de decisión endurecido, la sensibilidad, los costos y el esqueleto del documento
+  unit/test_decidir_personalizacion.py   pruebas del script de decisión (archivo de respuestas, salida exclusiva, costos, texto hostil y que no usa API)
+  unit/test_medicion_clasificador.py     pruebas de la clasificación de la respuesta cruda, el resumen, el umbral y el costo
+  unit/test_medir_clasificador_router.py pruebas del script de medición (bandera, topes, uso faltante, Ctrl-C, salida atómica y modelo falso)
+  unit/test_registro_estructurado.py     pruebas del formateador JSON, el `trace_id`, las huellas, el consumo y el handler de callbacks
+  unit/test_defensa_inyeccion.py         pruebas del detector (evasiones, límites y falsos positivos), el filtro de documentos y los mensajes
+  unit/test_registro_prompts.py          pruebas del registro de versiones: validaciones, cadena de huellas, lectura estricta y diff
+  unit/test_registrar_prompt.py          pruebas del script del registro (listar, verificar, registrar y diff) y del registro commiteado
+  unit/test_supervision_despliegue.py    pruebas del grafo de supervisión (aprobar, rechazar, huella pendiente, thread_id, SQLite) y de la comparación previo vs grafo
+  unit/test_matriz_riesgos.py            pruebas de la matriz: puntaje, cortes, límite, validación de filas, evidencias con ast y script
+  unit/test_guarda_de_red.py             pruebas de la guarda de red de la suite
+  unit/test_consulta_rag.py              pruebas de la consulta instrumentada con un vectorstore y un modelo falsos
+  test_consistencia.py         prueba de consistencia con Claude
+  test_consistencia_gemini.py  misma prueba con Gemini (comparativa)
+JSON/
+  promp_bank.JSON                  banco de prompts para Claude
+  promp_bank_gemini.JSON           banco de prompts para Gemini
+  registro_resultados.json         resultado de la última prueba con Claude
+  registro_resultados_gemini.json  resultado de la última prueba con Gemini
+  casos_pipeline.json              consultas y referencias del pipeline de texto
+  casos_metricas.json              consultas y referencias de las métricas de texto
+  casos_cadenas.json               aviso y mensajes ficticios de las cadenas de LangChain
+  casos_agente.json                10 turnos de la corrida real del agente (8 de herramientas y memoria, 2 de aislamiento)
+  corpus_miniapp.json              10 documentos ficticios de Taller Aurora para el RAG
+  casos_recuperacion.json          8 preguntas del RAG (6 con respuesta en el corpus y 2 sin ella)
+  evaluacion_recuperacion.json     14 casos de evaluación con los chunks relevantes etiquetados (11 con respuesta y 3 sin ella)
+  casos_latencia_costo.json        5 preguntas de la medición de latencia y costo del RAG
+  dataset_tuning_clasificacion.json  24 ejemplos ficticios para PEFT: mensajes de seguridad con su categoría y prioridad en JSON (8 por categoría y por prioridad)
+docs/                      decisión de arquitectura, diagrama y evidencias
+  registro_rate_limit.md   registro del ensayo de rate limit (simulado)
+  registro_pipeline.md     registro del pipeline de texto (se genera al correr el script)
+  registro_rate_limit_real.md  registro del ensayo de rate limit real (se genera al correr el ensayo)
+  registro_rate_limit_real_concurrente.md  registro del ensayo concurrente (se genera al correr el ensayo con --concurrencia mayor que 1)
+  resultados_metricas.json  resultados de la corrida real de métricas (se genera al correr ejecutar_metricas.py)
+  resultados_cadenas.json  resultados de la corrida real de las cadenas (se genera al correr ejecutar_cadenas.py)
+  resultados_agente.json   resultados de la primera corrida real del agente, 8 turnos (se genera al correr ejecutar_agente.py)
+  resultados_agente_v2.json  resultados de la segunda corrida real, 10 turnos y una aprobación interactiva
+  resultados_agente_gemini.json  resultados de la corrida real del agente con Gemini, 10 turnos (2026-11-23)
+  resultados_agente_gemini_conversacion.json  repetición de los 2 turnos de conversación con Gemini tras el 503 de conversacion_1 (2026-11-23)
+  resultados_recuperacion.json  resultados de la primera corrida real de la recuperación con citas
+  resultados_recuperacion_registro.json  resultados de la corrida real con `--registro-json` y filtro de inyección (Bloque 31)
+  registro_consulta_real.jsonl  log JSON de esa corrida, 48 líneas sin contenido de preguntas, fragmentos ni respuestas
+  registro_prompts.jsonl  historial de versiones del prompt del RAG (JSONL de solo anexar; lo escribe scripts/registrar_prompt.py)
+  matriz_riesgos.json     matriz de riesgos del proyecto (11 filas; la valida scripts/matriz_riesgos.py)
+  resultados_evaluacion_recuperacion.json  resultados de la primera evaluación real de la recuperación por chunk (se genera al correr evaluar_recuperacion.py)
+  registros_latencia_costo.jsonl  registros de latencia y costo del flujo RAG, una línea por llamada (se anexa al correr medir_latencia_costo.py)
+  limites_autonomia_agente.md  límites de autonomía del agente: riesgo por herramienta, aprobación, trazas y límites conocidos
+  revision_manual.json     revisión manual de 10 casos con la rúbrica de tres preguntas
+  limites_metrica.md       límites conocidos de la métrica y recomendación de uso
+  resultados_clasificador_router.json  resultados de la medición real del clasificador del router, 24 llamadas con 256 tokens (se genera al correr medir_clasificador_router.py)
+  decision_personalizacion.md  decisión de personalización del clasificador del router (borrador pendiente de revisión del autor)
+  ficha_diseno_funcional.md  ficha de diseño funcional: las cinco secciones (11 criterios de aceptación y 5 hitos desde el Bloque 34)
+  diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
+  diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
+```
