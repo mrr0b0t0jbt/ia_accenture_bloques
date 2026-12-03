@@ -22,7 +22,10 @@ def main(base_url, cliente=None):
         return False
     cumplidos = 0
     for caso in CASOS:
-        ok, estado, _ = ejecutar_caso(cliente, caso)
+        try:
+            ok, estado, _ = ejecutar_caso(cliente, caso)
+        except httpx2.TransportError as error:
+            ok, estado = False, f"error de transporte ({type(error).__name__})"
         resultado = "PASA " if ok else "FALLA"
         print(f"{resultado} {caso['id']} {caso['metodo']} {caso['ruta']} -> esperado {caso['estado']}, obtenido {estado}")
         cumplidos += ok
