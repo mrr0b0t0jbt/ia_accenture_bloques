@@ -24,12 +24,22 @@ verificar_dockerfile.py    comprueba el Dockerfile y el .dockerignore con siete 
 verificar_imagen.py        levanta la imagen, comprueba salud, usuario, ausencia de claves y los casos sin modelo (IMG-1 a IMG-6) y la borra; sale con 1 si algo falla
 buscar_secretos.py         comprueba que no hay secretos en los archivos, en .env, en .env.example ni en la imagen (SEC-1 a SEC-5); sale con 1 si algo falla (Bloque 38)
 .env.example               plantilla de variables sin valores: CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO (Bloque 38)
+requirements.txt          dependencias fijadas del proyecto: las instalan el Dockerfile de la raíz y el README (pip install -r requirements.txt)
+compose.yaml              composición de dos servicios: api (127.0.0.1:8000) e interfaz (127.0.0.1:8081), con healthcheck, depends_on y las claves tomadas del entorno con ${VAR:-} (Bloque 38)
+compose.indice.yaml       se suma a compose.yaml para consultas reales: monta ./vectorstore en la API (COMPOSE_FILE=compose.yaml:compose.indice.yaml) (Bloque 38)
+verificar_stack.py        levanta la composición, la prueba por HTTP (STK-1 a STK-7) y la apaga siempre; con --con-modelo llama al modelo y cuesta; sale con 1 si algo falla (Bloque 38)
+verificar_entrega.py      comprueba la entrega completa en siete pasos (ENT-1 a ENT-7): composición, README, variables, archivos citados, puertos, revisión cruzada y secretos de la imagen; sale con 1 si algo falla (Bloque 38)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
+  __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
   errores.py               formato único de error {codigo, mensaje, campos}: 422, 404, 405 y 500 genérico
   esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta, Salud, ErrorRespuesta y CampoInvalido con descripciones y ejemplos
   logica.py                funcionalidad sin HTTP: envuelve servicio_rag y abre el índice y crea el modelo al atender la primera consulta
   main.py                  capa HTTP con FastAPI: GET /salud y POST /consultas, sin lógica de negocio (uvicorn servicio.main:app)
+interfaz/
+  Dockerfile               imagen de la interfaz (python:3.12-slim) con sus propias dependencias (Bloque 38)
+  main.py                  interfaz mínima: una página y un reenvío POST /preguntar a la API (API_URL; la pregunta viaja en el cuerpo y no se registra) (Bloque 38)
+  requirements.txt         dependencias fijadas de la interfaz (fastapi, uvicorn, starlette y pydantic)
 src/
   api_claude_refactor.py   cliente de Claude: arma la petición, la envía con reintento, calcula y acumula el costo
   api_gemini.py            cliente de Gemini, solo comparativo (alternativa descartada, ver docs)
@@ -126,6 +136,11 @@ test/
   unit/test_casos_api.py                 la tabla de casos desde dentro, su cobertura, la detección de una validación rota, cliente_externo.py y lanzar_servicio_falso.py
   unit/test_verificar_dockerfile.py      pruebas de verificar_dockerfile.py: cada regla DF con su Dockerfile malo, los huecos de la versión de la clase, el .dockerignore y los archivos reales
   unit/test_verificar_imagen.py          pruebas de verificar_imagen.py con un docker simulado: comprobaciones, casos omitidos, binario configurable y limpieza
+  unit/test_compose.py                 pruebas de compose.yaml, compose.indice.yaml y interfaz/ contra lo que promete el README, sin Docker (Bloque 38)
+  unit/test_interfaz.py                pruebas de la interfaz: página, reenvío a la API sin inventar nada y sin registrar la pregunta (Bloque 38)
+  unit/test_pregunta_invalida.py       pruebas de la pregunta inválida que llega a la lógica sin pasar por Consulta: excepción propia y 422
+  unit/test_verificar_stack.py         pruebas de verificar_stack.py con compose y HTTP simulados (Bloque 38)
+  unit/test_verificar_entrega.py       pruebas de verificar_entrega.py (ENT-1 a ENT-7) con el binario simulado y la plantilla (Bloque 38)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
@@ -187,6 +202,8 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   resultados_clasificador_router.json  resultados de la medición real del clasificador del router, 24 llamadas con 256 tokens (se genera al correr medir_clasificador_router.py)
   decision_personalizacion.md  decisión de personalización del clasificador del router (borrador pendiente de revisión del autor)
   ficha_diseno_funcional.md  ficha de diseño funcional: las cinco secciones (11 criterios de aceptación y 5 hitos desde el Bloque 34)
+  verificacion_cruzada.md  revisión del despliegue hecha por un agente de IA siguiendo solo el README, con una decisión del autor por cada hallazgo (Bloque 38)
+  plantilla_verificacion_cruzada.md  plantilla sin resultados para repetir la revisión; verificar_entrega.py (ENT-6) falla mientras queden marcadores PENDIENTE
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```
