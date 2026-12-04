@@ -293,6 +293,50 @@ def test_ent5_los_puertos_se_ordenan_como_numeros():
     assert ve.puertos_publicados(datos) == [("", "900"), ("", "8081")]
 
 
+def test_ent5_un_puerto_mas_largo_no_documenta_al_corto(repo, monkeypatch):
+    escribir(repo, "README.md", README.replace("127.0.0.1:8000", "127.0.0.1:80001"))
+    con_config(monkeypatch)
+    assert ve.puertos_documentados() == (False, "puertos sin documentar: ['8000']")
+
+
+def test_ent5_una_direccion_mas_larga_no_documenta_la_corta(repo, monkeypatch):
+    escribir(repo, "README.md", README.replace("127.0.0.1:8000", "9127.0.0.1:8000"))
+    con_config(monkeypatch)
+    assert ve.puertos_documentados() == (False, "puertos sin documentar: ['8000']")
+
+
+@pytest.mark.parametrize("cierre", ["", "/docs", ".", ",", ")"])
+def test_ent5_el_puerto_puede_ir_seguido_de_ruta_o_puntuacion(repo, monkeypatch, cierre):
+    escribir(repo, "README.md", README.replace("http://127.0.0.1:8000/docs", "http://127.0.0.1:8000" + cierre).replace("`curl http://127.0.0.1:8000/salud`", "nada"))
+    con_config(monkeypatch)
+    assert ve.puertos_documentados() == (True, "el README documenta los puertos ['8000', '8081']")
+
+
+@pytest.mark.parametrize("antes", ["9", "a", "0."])
+def test_ent5_nada_pegado_antes_de_la_direccion(repo, monkeypatch, antes):
+    escribir(repo, "README.md", README.replace("127.0.0.1:8000", antes + "127.0.0.1:8000"))
+    con_config(monkeypatch)
+    assert ve.puertos_documentados() == (False, "puertos sin documentar: ['8000']")
+
+
+def test_ent5_la_direccion_se_compara_literal(repo, monkeypatch):
+    escribir(repo, "README.md", README.replace("127.0.0.1:8000", "127x0x0x1:8000"))
+    con_config(monkeypatch)
+    assert ve.puertos_documentados() == (False, "puertos sin documentar: ['8000']")
+
+
+def test_ent5_sin_direccion_basta_cualquier_texto_antes_de_los_dos_puntos(repo, monkeypatch):
+    escribir(repo, "README.md", README + "\nlocalhost:9000\n")
+    con_config(monkeypatch, {"services": {"a": {"ports": [{"published": "9000", "target": 80}]}}})
+    assert ve.puertos_documentados() == (True, "el README documenta los puertos ['9000']")
+
+
+def test_ent5_sin_direccion_el_numero_sin_dos_puntos_no_basta(repo, monkeypatch):
+    escribir(repo, "README.md", README + "\nel puerto 9000\n")
+    con_config(monkeypatch, {"services": {"a": {"ports": [{"published": "9000", "target": 80}]}}})
+    assert ve.puertos_documentados() == (False, "puertos sin documentar: ['9000']")
+
+
 def test_ent5_ignora_los_puertos_que_no_vienen_normalizados():
     datos = {"services": {"a": {"ports": ["8000:8000", {"published": "9000"}]}}}
     assert ve.puertos_publicados(datos) == [("", "9000")]
@@ -369,6 +413,31 @@ def test_ent6_criterio_en_falla_con_su_hallazgo(repo):
 
 def test_ent6_sin_hallazgos_ni_la_frase(repo):
     escribir(repo, "docs/verificacion_cruzada.md", revision(hallazgos=["(nada)"]))
+    assert ve.revision_valida() == (False, "sin hallazgos ni la frase 'Sin hallazgos'")
+
+
+def test_ent6_la_frase_entre_comillas_invertidas_no_basta(repo):
+    escribir(repo, "docs/verificacion_cruzada.md", revision(hallazgos=["Si no hay hallazgos, escribe `Sin hallazgos`."]))
+    assert ve.revision_valida() == (False, "sin hallazgos ni la frase 'Sin hallazgos'")
+
+
+def test_ent6_la_frase_en_su_propia_linea_con_espacios_finales_basta(repo):
+    escribir(repo, "docs/verificacion_cruzada.md", revision(hallazgos=["Sin hallazgos   "]))
+    assert ve.revision_valida() == (True, "6 criterios y 0 hallazgos")
+
+
+def test_ent6_la_plantilla_completada_sin_hallazgos_no_pasa(repo):
+    plantilla = (RAIZ / "docs" / "plantilla_verificacion_cruzada.md").read_text(encoding="utf-8")
+    sin_ejemplo = "\n".join(
+        l for l in plantilla.splitlines() if not l.startswith("- Hallazgo 1") and not l.startswith("  Decisión:")
+    )
+    escribir(repo, "docs/verificacion_cruzada.md", sin_ejemplo.replace("PENDIENTE", "PASA"))
+    assert ve.revision_valida() == (False, "sin hallazgos ni la frase 'Sin hallazgos'")
+
+
+@pytest.mark.parametrize("linea", ["Esto no es Sin hallazgos", "Sin hallazgos todavia"])
+def test_ent6_la_frase_debe_ocupar_toda_la_linea(repo, linea):
+    escribir(repo, "docs/verificacion_cruzada.md", revision(hallazgos=[linea]))
     assert ve.revision_valida() == (False, "sin hallazgos ni la frase 'Sin hallazgos'")
 
 

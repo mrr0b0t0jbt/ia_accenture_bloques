@@ -130,6 +130,12 @@ def puertos_publicados(datos):
     return sorted(pares, key=lambda p: (int(p[1]) if p[1].isdigit() else 0, p[0]))
 
 
+def patron_puerto(ip, puerto):
+    """ip:puerto (o :puerto sin direccion) sin digitos pegados: 127.0.0.1:80001 no documenta el 8000."""
+    base = re.escape(f"{ip}:{puerto}" if ip else f":{puerto}")
+    return (r"(?<![\w.])" if ip else "") + base + r"(?!\d)"
+
+
 def puertos_documentados():
     datos, readme = configuracion(), leer(RUTA_README)
     if datos is None or readme is None:
@@ -137,7 +143,7 @@ def puertos_documentados():
     pares = puertos_publicados(datos)
     if not pares:
         return False, "la composicion no publica ningun puerto"
-    sin_doc = [p for ip, p in pares if (f"{ip}:{p}" if ip else f":{p}") not in readme]
+    sin_doc = [p for ip, p in pares if not re.search(patron_puerto(ip, p), readme)]
     if sin_doc:
         return False, f"puertos sin documentar: {sin_doc}"
     return True, f"el README documenta los puertos {[p for _, p in pares]}"
@@ -168,7 +174,7 @@ def revision_valida():
     for c, estado in estados.items():
         if estado == "FALLA" and c not in citados:
             errores.append(f"{c} falla y no tiene hallazgo")
-    if "Sin hallazgos" not in texto and not hallazgos:
+    if not hallazgos and not re.search(r"^Sin hallazgos\s*$", texto, re.MULTILINE):
         errores.append("sin hallazgos ni la frase 'Sin hallazgos'")
     if errores:
         return False, "; ".join(errores)
