@@ -29,10 +29,13 @@ compose.yaml              composición de dos servicios: api (127.0.0.1:8000) e 
 compose.indice.yaml       se suma a compose.yaml para consultas reales: monta ./vectorstore en la API (COMPOSE_FILE=compose.yaml:compose.indice.yaml) (Bloque 38)
 verificar_stack.py        levanta la composición, la prueba por HTTP (STK-1 a STK-7) y la apaga siempre; con --con-modelo llama al modelo y cuesta; sale con 1 si algo falla (Bloque 38)
 verificar_entrega.py      comprueba la entrega completa en siete pasos (ENT-1 a ENT-7): composición, README, variables, archivos citados, puertos, revisión cruzada y secretos de la imagen; sale con 1 si algo falla (Bloque 38)
+verificar_defectos.py     introduce un defecto en una copia (sin .env ni vectorstore/) y dice si una prueba lo detecta; sale con 1 si no (Bloque 39)
+verificar_parciales.py    comprueba el plan de docs/pruebas_parciales.md en cinco pasos (PAR-1 a PAR-5); sale con 1 si algo falla (Bloque 39)
+diagnostico.py            recorre la cadena RAG paso a paso con dobles, sin red ni claves, y se detiene en el primero que falla (Bloque 39)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
-  errores.py               formato único de error {codigo, mensaje, campos}: 422, 404, 405 y 500 genérico
+  errores.py               formato único de error {codigo, mensaje, campos}: 422, 404, 405 y 500 genérico; en el registro anota el mensaje de un ContratoIncumplido (Bloque 39)
   esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta, Salud, ErrorRespuesta y CampoInvalido con descripciones y ejemplos
   logica.py                funcionalidad sin HTTP: envuelve servicio_rag y abre el índice y crea el modelo al atender la primera consulta
   main.py                  capa HTTP con FastAPI: GET /salud y POST /consultas, sin lógica de negocio (uvicorn servicio.main:app)
@@ -68,7 +71,8 @@ src/
   defensa_inyeccion.py         detector de inyección con dos vistas del texto, filtro de documentos y mensajes de sistema y humano
   registro_prompts.py          registro de versiones de prompts en JSONL de solo anexar: huella, cadena de versiones, lectura estricta y comparación con el código
   consulta_rag.py              consulta RAG instrumentada: prepara (recupera y filtra), responde (modelo, consumo y citas) y procesa con un `trace_id` por consulta
-  servicio_rag.py              servicio RAG del Gate 2: ejecutar_servicio y consultar; corta antes del modelo sin contexto confiable y exige al menos una cita válida
+  servicio_rag.py              servicio RAG del Gate 2: ejecutar_servicio y consultar; corta antes del modelo sin contexto confiable y exige al menos una cita válida y comprueba sus contratos con contratos.py (Bloque 39)
+  contratos.py                  contratos de los dos bordes del servicio (Preparacion y SalidaConsulta, estrictos y sin claves de más), exigir y ContratoIncumplido, con un mensaje sin valores (Bloque 39)
 scripts/
   ensayo_rate_limit_simulado.py  ensayo de rate limit simulado con mocks
   ejecutar_pipeline.py           pipeline de texto sobre respuestas reales de Claude (con costo)
@@ -141,6 +145,17 @@ test/
   unit/test_pregunta_invalida.py       pruebas de la pregunta inválida que llega a la lógica sin pasar por Consulta: excepción propia y 422
   unit/test_verificar_stack.py         pruebas de verificar_stack.py con compose y HTTP simulados (Bloque 38)
   unit/test_verificar_entrega.py       pruebas de verificar_entrega.py (ENT-1 a ENT-7) con el binario simulado y la plantilla (Bloque 38)
+  unit/test_contratos.py               pruebas de los contratos: salida válida, claves de más y de menos, tipos estrictos, estados y mensaje sin valores, y las dos guardas de servicio_rag (13) (Bloque 39)
+  unit/test_verificar_defectos.py      pruebas de verificar_defectos.py: detecta, no detecta, ancla única, original intacto y copia sin .env ni vectorstore/ (9) (Bloque 39)
+  unit/test_verificar_parciales.py     pruebas de verificar_parciales.py: PAR-1 a PAR-5 con planes temporales y el plan real del repositorio (27) (Bloque 39)
+  unit/test_diagnostico.py             pruebas de diagnostico.py: los siete pasos, un paso roto, un contrato roto y que no imprime contenido (6) (Bloque 39)
+  unit/parciales/dobles.py             documentos, índice y modelo falsos y textos limpio y hostil para las pruebas parciales (sin pruebas propias) (Bloque 39)
+  unit/parciales/test_parcial_recuperar.py  recuperar con un índice falso: orden por distancia, k y contrato (11) (Bloque 39)
+  unit/parciales/test_parcial_filtrar.py    filtrar_documentos: descarta el texto hostil sin mostrarlo y conserva el limpio (7) (Bloque 39)
+  unit/parciales/test_parcial_mensajes.py   construir_mensajes: el contexto va en el mensaje humano, no en el de sistema (8) (Bloque 39)
+  unit/parciales/test_parcial_modelo.py     responder_consulta con un modelo falso: texto, bloques, corte por max_tokens, error relanzado y una sola llamada (6) (Bloque 39)
+  unit/parciales/test_parcial_citas.py      extraer_citas: válidas, inválidas y sin citas (8) (Bloque 39)
+  unit/parciales/test_parcial_config.py     servicio/config.py con monkeypatch, sin TestClient ni .env real (6) (Bloque 39)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
@@ -204,6 +219,8 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   ficha_diseno_funcional.md  ficha de diseño funcional: las cinco secciones (11 criterios de aceptación y 5 hitos desde el Bloque 34)
   verificacion_cruzada.md  revisión del despliegue hecha por un agente de IA siguiendo solo el README, con una decisión del autor por cada hallazgo (Bloque 38)
   plantilla_verificacion_cruzada.md  plantilla sin resultados para repetir la revisión; verificar_entrega.py (ENT-6) falla mientras queden marcadores PENDIENTE
+  pruebas_parciales.md  plan de pruebas parciales: seis componentes con su entrada, salida, doble, archivo, defecto introducido y si se detectó (Bloque 39)
+  diagnosticos.md       cómo ubicar el paso que falla sin red ni claves: orden de uso, síntomas y límites (Bloque 39)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```

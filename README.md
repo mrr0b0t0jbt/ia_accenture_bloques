@@ -145,6 +145,8 @@ Desde la raíz del proyecto:
 
 No usan la API real ni la red (todo está mockeado; una guarda de `test/unit/conftest.py` hace fallar cualquier prueba que intente abrir una conexión o resolver un nombre) y la suite completa tarda unos 95 segundos. `pytest.ini` limita la suite a `test/unit`; la prueba de consistencia sigue siendo el script aparte con `PYTHONPATH=src` y con costo (9 llamadas).
 
+Las pruebas parciales por componente de la cadena RAG viven en `test/unit/parciales/` y se corren solas con `.venv/bin/python -m pytest test/unit/parciales`. `python verificar_parciales.py` comprueba su plan (`docs/pruebas_parciales.md`) y `python diagnostico.py` recorre la cadena paso a paso con dobles y dice cuál falla; ninguno usa red ni claves.
+
 ## Más documentación
 
 - [docs/guia_por_bloques.md](docs/guia_por_bloques.md): el detalle de cada bloque, con comandos, cifras medidas y límites conocidos.
@@ -153,6 +155,8 @@ No usan la API real ni la red (todo está mockeado; una guarda de `test/unit/con
 - [docs/verificacion_cruzada.md](docs/verificacion_cruzada.md): la revisión del despliegue hecha por un agente de IA siguiendo solo este README, con las decisiones sobre cada hallazgo.
 - [docs/plantilla_verificacion_cruzada.md](docs/plantilla_verificacion_cruzada.md): la plantilla para repetir esa revisión con otro revisor.
 - `verificar_entrega.py`: comprueba la entrega completa (composición, README, revisión cruzada y secretos) en siete pasos ENT-1 a ENT-7. Necesita la imagen `asistente-vulnerabilidades/api:0.3` construida (`docker compose build api`).
+- [docs/pruebas_parciales.md](docs/pruebas_parciales.md): el plan de pruebas parciales por componente, con el defecto introducido en cada uno y si se detectó.
+- [docs/diagnosticos.md](docs/diagnosticos.md): cómo encontrar el paso que falla, sin red ni claves, con `diagnostico.py`.
 - [docs/diagrama_arquitectura_servicio.png](docs/diagrama_arquitectura_servicio.png): el diagrama del servicio.
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
