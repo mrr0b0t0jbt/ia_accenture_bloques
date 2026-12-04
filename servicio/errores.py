@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from contratos import ContratoIncumplido
 from recuperacion import PreguntaInvalida
 
 logger = logging.getLogger("servicio")
@@ -39,7 +40,9 @@ async def error_http(request, exc):
 
 
 async def error_interno(request, exc):
-    logger.error("error interno en %s %s: %s", request.method, request.url.path, type(exc).__name__)
+    # el mensaje de un ContratoIncumplido lleva componente, campo y problema, nunca el valor recibido
+    detalle = str(exc) if isinstance(exc, ContratoIncumplido) else type(exc).__name__
+    logger.error("error interno en %s %s: %s", request.method, request.url.path, detalle)
     return error(500, "error_interno", "Ocurrio un error inesperado.")
 
 

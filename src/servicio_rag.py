@@ -8,6 +8,7 @@ import logging
 
 import recuperacion
 from consulta_rag import preparar_consulta, responder_consulta
+from contratos import Preparacion, SalidaConsulta, exigir
 from registro_estructurado import con_trace_id, registrar_evento, validar_precios
 
 SIN_CONTEXTO_VERIFICADO = "No tengo informacion suficiente y verificada para responder esto."
@@ -23,6 +24,7 @@ def consultar(pregunta: str, vectorstore, modelo, k: int = recuperacion.K_POR_DE
     validar_precios(precios)
     with con_trace_id() as trace_id:
         preparacion = preparar_consulta(pregunta, vectorstore, k, logger)
+        exigir(Preparacion, preparacion, "preparar_consulta")
         if not preparacion["citas"]:
             registrar_evento(logger, logging.WARNING, "sin_contexto_confiable",
                              n_recuperados=len(preparacion["resultados"]), n_descartados=len(preparacion["descartados"]))
@@ -49,4 +51,5 @@ def ejecutar_servicio(pregunta: str, vectorstore, modelo, k: int = recuperacion.
                       logger: logging.Logger | None = None, precios=None) -> tuple[str, list[str]]:
     """Contrato del Gate 2: devuelve (respuesta, fuentes)."""
     salida = consultar(pregunta, vectorstore, modelo, k, logger, precios)
+    exigir(SalidaConsulta, salida, "consultar")
     return salida["respuesta"], salida["fuentes"]
