@@ -150,6 +150,9 @@ No usan la API real ni la red (todo está mockeado; una guarda de `test/unit/con
 - [docs/guia_por_bloques.md](docs/guia_por_bloques.md): el detalle de cada bloque, con comandos, cifras medidas y límites conocidos.
 - [docs/estructura.md](docs/estructura.md): qué hay en cada archivo del repositorio.
 - [docs/ficha_diseno_funcional.md](docs/ficha_diseno_funcional.md): la ficha de diseño funcional, con criterios de aceptación e hitos.
+- [docs/verificacion_cruzada.md](docs/verificacion_cruzada.md): la revisión del despliegue hecha por un agente de IA siguiendo solo este README, con las decisiones sobre cada hallazgo.
+- [docs/plantilla_verificacion_cruzada.md](docs/plantilla_verificacion_cruzada.md): la plantilla para repetir esa revisión con otro revisor.
+- `verificar_entrega.py`: comprueba la entrega completa (composición, README, revisión cruzada y secretos) en siete pasos ENT-1 a ENT-7. Necesita la imagen `asistente-vulnerabilidades/api:0.3` construida (`docker compose build api`).
 - [docs/diagrama_arquitectura_servicio.png](docs/diagrama_arquitectura_servicio.png): el diagrama del servicio.
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
