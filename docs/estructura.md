@@ -32,6 +32,10 @@ verificar_entrega.py      comprueba la entrega completa en siete pasos (ENT-1 a 
 verificar_defectos.py     introduce un defecto en una copia (sin .env ni vectorstore/) y dice si una prueba lo detecta; sale con 1 si no (Bloque 39)
 verificar_parciales.py    comprueba el plan de docs/pruebas_parciales.md en cinco pasos (PAR-1 a PAR-5); sale con 1 si algo falla (Bloque 39)
 diagnostico.py            recorre la cadena RAG paso a paso con dobles, sin red ni claves, y se detiene en el primero que falla (Bloque 39)
+compose.simulado.yaml     se suma a compose.yaml para la ejecución con datos simulados: cambia solo el comando de la API a servicio.simulado:app, sin claves (COMPOSE_FILE=compose.yaml:compose.simulado.yaml) (Bloque 40)
+escenarios.py             14 escenarios de extremo a extremo en 7 categorías (frecuente, variante, compuesta, fuera de alcance, sin mezcla, error esperado y control), con lo esperado escrito antes de ejecutar (Bloque 40)
+ejecutar_escenarios.py    envía cada escenario por POST a la interfaz (a la API con --destino api), evalúa estado, textos y fuentes y, con --dos-veces, comprueba que la segunda corrida repite el resultado; sale con 1 si algo falla (Bloque 40)
+verificar_ejecucion.py    comprueba la ejecución de extremo a extremo en cinco pasos (EJE-1 a EJE-5): escenarios, bitácora, respuesta de la solución, escenarios cumplidos y repetición; necesita la composición simulada levantada; sale con 1 si algo falla (Bloque 40)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
@@ -39,6 +43,8 @@ servicio/
   esquemas.py              contrato HTTP: modelos de Pydantic Consulta, Respuesta, Salud, ErrorRespuesta y CampoInvalido con descripciones y ejemplos
   logica.py                funcionalidad sin HTTP: envuelve servicio_rag y abre el índice y crea el modelo al atender la primera consulta
   main.py                  capa HTTP con FastAPI: GET /salud y POST /consultas, sin lógica de negocio (uvicorn servicio.main:app)
+  simulacion.py            datos y falsos de la ejecución simulada: un manual de cuatro documentos, IndiceSimulado (recupera por palabras clave) y ModeloSimulado; no hacen nada al importarse (Bloque 40)
+  simulado.py              app para compose.simulado.yaml: la misma API con el índice y el modelo falsos inyectados en servicio.logica, sin claves (Bloque 40)
 interfaz/
   Dockerfile               imagen de la interfaz (python:3.12-slim) con sus propias dependencias (Bloque 38)
   main.py                  interfaz mínima: una página y un reenvío POST /preguntar a la API (API_URL; la pregunta viaja en el cuerpo y no se registra) (Bloque 38)
@@ -156,6 +162,10 @@ test/
   unit/parciales/test_parcial_modelo.py     responder_consulta con un modelo falso: texto, bloques, corte por max_tokens, error relanzado y una sola llamada (6) (Bloque 39)
   unit/parciales/test_parcial_citas.py      extraer_citas: válidas, inválidas y sin citas (8) (Bloque 39)
   unit/parciales/test_parcial_config.py     servicio/config.py con monkeypatch, sin TestClient ni .env real (6) (Bloque 39)
+  unit/parciales/test_parcial_simulado.py   IndiceSimulado: recuperación por palabras clave, orden, límite k y las palabras ajustadas en la bitácora (16) (Bloque 40)
+  unit/parciales/test_parcial_modelo_simulado.pyModeloSimulado: un fragmento, varios fragmentos (los une y cita cada uno) y ninguno (3) (Bloque 40)
+  unit/test_verificar_ejecucion.py          pruebas de verificar_ejecucion.py: la ejecución sana, los cinco problemas de la clase, bitácora ausente o con decisión inválida y comprobaciones que fallan solas (14) (Bloque 40)
+  unit/test_ejecutar_escenarios.py          pruebas de ejecutar_escenarios.py con un cliente simulado: evaluar, enviar por el contrato de cada destino, correr, imprimir, firma, salida 0 y 1, --dos-veces y --destino api (23) (Bloque 40)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
@@ -221,6 +231,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   plantilla_verificacion_cruzada.md  plantilla sin resultados para repetir la revisión; verificar_entrega.py (ENT-6) falla mientras queden marcadores PENDIENTE
   pruebas_parciales.md  plan de pruebas parciales: seis componentes con su entrada, salida, doble, archivo, defecto introducido y si se detectó (Bloque 39)
   diagnosticos.md       cómo ubicar el paso que falla sin red ni claves: orden de uso, síntomas y límites (Bloque 39)
+  bitacora_ajustes.md   bitácora de la ejecución con datos simulados: ocho iteraciones con qué falló, palanca, cambio, cifra antes y después y decisión (Bloque 40)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```

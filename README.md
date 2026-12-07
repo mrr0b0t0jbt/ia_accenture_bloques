@@ -147,6 +147,8 @@ No usan la API real ni la red (todo está mockeado; una guarda de `test/unit/con
 
 Las pruebas parciales por componente de la cadena RAG viven en `test/unit/parciales/` y se corren solas con `.venv/bin/python -m pytest test/unit/parciales`. `python verificar_parciales.py` comprueba su plan (`docs/pruebas_parciales.md`) y `python diagnostico.py` recorre la cadena paso a paso con dobles y dice cuál falla; ninguno usa red ni claves.
 
+La ejecución de extremo a extremo con datos simulados (Bloque 40) no usa claves ni el modelo real: `COMPOSE_FILE=compose.yaml:compose.simulado.yaml docker compose up -d --build --wait` levanta la composición con un índice y un modelo falsos en la API, `python ejecutar_escenarios.py --dos-veces` envía 14 preguntas por la interfaz y comprueba lo esperado de cada una, y `python verificar_ejecucion.py` (EJE-1 a EJE-5) comprueba el conjunto, la bitácora de ajustes, que la solución responda y que dos corridas den lo mismo. Demuestra que la solución está armada, no que el modelo real responda bien.
+
 ## Más documentación
 
 - [docs/guia_por_bloques.md](docs/guia_por_bloques.md): el detalle de cada bloque, con comandos, cifras medidas y límites conocidos.
@@ -157,6 +159,7 @@ Las pruebas parciales por componente de la cadena RAG viven en `test/unit/parcia
 - `verificar_entrega.py`: comprueba la entrega completa (composición, README, revisión cruzada y secretos) en siete pasos ENT-1 a ENT-7. Necesita la imagen `asistente-vulnerabilidades/api:0.3` construida (`docker compose build api`).
 - [docs/pruebas_parciales.md](docs/pruebas_parciales.md): el plan de pruebas parciales por componente, con el defecto introducido en cada uno y si se detectó.
 - [docs/diagnosticos.md](docs/diagnosticos.md): cómo encontrar el paso que falla, sin red ni claves, con `diagnostico.py`.
+- [docs/bitacora_ajustes.md](docs/bitacora_ajustes.md): las ocho iteraciones de ajuste de la ejecución con datos simulados, con la cifra antes y después y la decisión de cada una.
 - [docs/diagrama_arquitectura_servicio.png](docs/diagrama_arquitectura_servicio.png): el diagrama del servicio.
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
@@ -165,3 +168,4 @@ Las pruebas parciales por componente de la cadena RAG viven en `test/unit/parcia
 - La composición y la interfaz se midieron con Podman 5.8.9. Con Docker solo se midió la imagen de la API (Bloque 37), no la composición ni la interfaz.
 - La interfaz es un cliente delgado para uso local: publica en 127.0.0.1, reenvía el cuerpo de la pregunta a la API sin limitar su tamaño y envía la pregunta por POST para que no quede en los registros de acceso.
 - El montaje del índice con `compose.indice.yaml` todavía no se midió dentro de la composición: el volumen se verificó con `podman run` (Bloque 37, ver la guía por bloques).
+- La ejecución de extremo a extremo (Bloque 40) usa un índice y un modelo falsos: 14 de 14 escenarios cumplidos no mide la calidad del modelo real. Con cuatro preguntas nuevas, escritas después de ajustar, el índice simulado acertó una. No se midió ninguna corrida con el modelo real.
