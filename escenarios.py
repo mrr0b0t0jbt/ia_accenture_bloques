@@ -1,6 +1,6 @@
 """Escenarios de extremo a extremo (Bloque 40): una pregunta y lo que se espera de la respuesta, escritos antes de ejecutar.
 
-Las expectativas salen del manual simulado (servicio/simulado.py) y del contrato de la API (docs, casos.py), no de lo que
+Las expectativas salen del manual simulado (servicio/simulacion.py) y del contrato de la API (docs, casos.py), no de lo que
 responde el sistema. Una respuesta de error no cita documentos, por eso esos escenarios no llevan "fuentes".
 """
 
