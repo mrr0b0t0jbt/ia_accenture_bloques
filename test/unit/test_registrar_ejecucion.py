@@ -236,6 +236,12 @@ def test_iteraciones_con_otro_formato_dice_cero_en_lugar_de_fallar(entorno):
     assert rg.iteraciones() == (0, 0)
 
 
+@pytest.mark.parametrize("linea", ["| ", "| x |", "|  |"])
+def test_iteraciones_ignora_lineas_cortas_o_sin_numero_en_lugar_de_fallar(entorno, linea):
+    rg.BITACORA.write_text("| Iteración | x |\n|---|---|\n| 1 | a | conservar |\n" + linea + "\n| 2 | b | descartar |\n", encoding="utf-8")
+    assert rg.iteraciones() == (2, 1)
+
+
 def test_la_bitacora_real_se_cuenta_como_la_cuenta_verificar_ejecucion(monkeypatch):
     monkeypatch.setattr(rg, "BITACORA", RAIZ / "docs" / "bitacora_ajustes.md")
     hechas, conservadas = rg.iteraciones()

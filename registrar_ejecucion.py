@@ -132,7 +132,7 @@ def iteraciones():
     filas = [
         ln
         for ln in BITACORA.read_text(encoding="utf-8").splitlines()
-        if ln.startswith("| ") and ln[2].isdigit()
+        if ln.startswith("| ") and ln[2:3].isdigit()
     ]
     conservadas = sum(1 for ln in filas if "| conservar |" in ln)
     return len(filas), conservadas
