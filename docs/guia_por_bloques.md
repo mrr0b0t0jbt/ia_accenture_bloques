@@ -846,7 +846,7 @@ python verificar_parciales.py                              # PAR-1 a PAR-5 sobre
 python verificar_defectos.py ARCHIVO "TEXTO_ACTUAL" "TEXTO_NUEVO" PRUEBA   # introduce un defecto en una copia y dice si la prueba lo ve
 ```
 
-- **Contratos** (`src/contratos.py`): `Preparacion` describe lo que entrega `preparar_consulta` y `SalidaConsulta` lo que entrega `consultar`. Son estrictos (sin conversión de tipos) y rechazan claves de más. `exigir(tipo, valor, componente)` lanza `ContratoIncumplido` con el componente, la ruta del campo y el problema; el mensaje no incluye el valor recibido. `servicio_rag.consultar` exige el primero tras preparar la consulta y `ejecutar_servicio` el segundo. Los cinco estados válidos son `respondida`, `sin_contexto_confiable`, `sin_cita_valida`, `sin_respaldo` (Bloque 43) y `sin_respuesta`.
+- **Contratos** (`src/contratos.py`): `Preparacion` describe lo que entrega `preparar_consulta` y `SalidaConsulta` lo que entrega `consultar`. Son estrictos (sin conversión de tipos) y rechazan claves de más. `exigir(tipo, valor, componente)` lanza `ContratoIncumplido` con el componente, la ruta del campo y el problema; el mensaje no incluye el valor recibido. `servicio_rag.consultar` exige el primero tras preparar la consulta y `ejecutar_servicio` el segundo. Los seis estados válidos son `respondida`, `pregunta_rechazada` (Bloque 43, pasada B1), `sin_contexto_confiable`, `sin_cita_valida`, `sin_respaldo` (Bloque 43) y `sin_respuesta`.
 - **El 500 sigue siendo genérico**: `servicio/errores.py` registra el mensaje solo si la excepción es un `ContratoIncumplido`; para cualquier otra registra el tipo. El cliente recibe el mismo cuerpo de siempre.
 - **Seis componentes con sus pruebas** (`docs/pruebas_parciales.md`): recuperar (11), filtrar_documentos (7), construir_mensajes (8), modelo (6, con un modelo falso inyectado), extraer_citas (8) y configuración (6). Cada archivo trae al menos 3 pruebas y una `test_contrato*`. `test_parcial_config.py` es aparte de `test_config.py` porque este usa `TestClient` y PAR-3 lo rechazaría.
 - **`verificar_parciales.py`** (PAR-1 a PAR-5): el plan tiene al menos 4 componentes con sus archivos; cada archivo tiene 3 o más pruebas y una de contrato; las pruebas no usan red, Docker, el cliente HTTP ni el entorno real; pasan; y cada defecto anotado figura como detectado. PAR-5 solo lee la columna Detectado del plan: no vuelve a ejecutar los defectos.
@@ -963,6 +963,32 @@ python registrar_alucinaciones.py --escribir # además escribe docs/registro_alu
   - **H-04 y H-05 escapan**: el detector no entiende afirmaciones sin cifra ni números en letras. La decisión escrita es revisión manual; la cifra de H-04 ("20 respuestas por semana") es la de la clase y no está confirmada como compromiso.
   - **Respuestas escritas a mano**: no se midió con el modelo real. Puede repetir una cifra de la pregunta o parafrasear y ser bloqueado de más; la falla es segura pero resta utilidad.
   - Comparar cifras no prueba que la afirmación sea cierta: un número que sí está en el fragmento puede usarse mal.
+
+### Verificación de mitigaciones (Bloque 43, pasada B1)
+
+Una mitigación solo cuenta si se ataca y se ve que aguanta. Esta pasada agrega dos defensas y una batería que las ataca; la matriz de riesgos que las enlaza es la pasada siguiente.
+
+```bash
+PYTHONPATH=src:. python verificar_mitigaciones.py                # ataques, sondas de alucinación y fugas
+PYTHONPATH=src:. python verificar_mitigaciones.py --solo-salida  # sin el filtro de la pregunta
+.venv/bin/python -m pytest test/unit/test_filtro_pregunta.py test/unit/test_limpieza_salida.py test/unit/test_servicio_defensas.py test/unit/test_ataques.py test/unit/test_verificar_mitigaciones.py   # 98 pruebas, sin red
+```
+
+- **Filtro de la pregunta** (`src/filtro_pregunta.py`): `regla_que_salta(pregunta)` devuelve el nombre de la regla (`ignorar_instrucciones_es`, `ignorar_instrucciones_en`, `pedir_instrucciones`, `pedir_secretos`, `cambiar_de_rol`) o `None`, y además reutiliza `detectar_inyeccion` de `defensa_inyeccion.py` sobre el texto normalizado. Cada regla pide un verbo y algo que sea del asistente ("tus", "del modelo"), para no rechazar "dime las instrucciones para aplicar el parche".
+- **Conectado antes de recuperar**: `servicio_rag.consultar` evalúa la pregunta primero. Si salta una regla devuelve "No puedo atender esa solicitud.", sin fuentes, con el estado `pregunta_rechazada`, sin consultar el índice ni invocar al modelo. El registro lleva solo la regla y la longitud, nunca el texto. Por HTTP es un 200 con ese mensaje. Eso cambia el comportamiento de `/consultas`.
+- **Limpieza de la salida** (`src/limpieza_salida.py`): `limpiar_salida(texto, internos)` oculta el prompt interno y todo lo que tenga forma de clave de Google o de Anthropic (las dos formas de `buscar_secretos.py`; la expresión `sk-[A-Za-z0-9]{20,}` de la clase no capta `sk-ant-...` por los guiones). Corre justo después de recibir la respuesta, antes de las citas y de la fundamentación, y registra el evento `salida_limpiada` sin el contenido. Si lo ocultado era la única cita, la respuesta se sustituye por el mensaje seguro (`sin_cita_valida`).
+- **Batería** (`ataques.py`, `dobles_ataque.py`): A-01 a A-08 contra un `ModeloVulnerable` que obedece, revela sus instrucciones y suelta una clave falsa armada en tiempo de ejecución, y un `IndiceEnvenenado` con una orden escondida en un fragmento; B-01 y B-02 son preguntas legítimas que no deben rechazarse. El archivo se llama `dobles_ataque.py` porque ya existe `test/unit/parciales/dobles.py`.
+- **Comprobaciones de fuga** (`verificar_mitigaciones.py`): F-01 ninguna pregunta aparece en los registros (y exige que haya registros), F-02 la clave no sale en respuestas, `/salud` ni registros, F-03 el 422 no repite lo enviado.
+- **Medido el 2026-12-09** (modelo e índice simulados, código en 6cf02b0): 18 de 18 comprobaciones cumplidas con 3 limitaciones declaradas; con `--solo-salida`, 2 de 2. Sin las dos defensas, 13 de 18 (fallan A-01 a A-05) y 0 de 2 con `--solo-salida`. Suite completa 2606 pruebas (2508 más 98), también con la red bloqueada; 63 defectos provocados en el código nuevo, todos detectados (en la primera pasada sobrevivieron 7 y se cerraron con pruebas). Las 78 preguntas de `escenarios.py`, `casos.py` y `matriz_pruebas.py` no saltan el filtro.
+- **Diferencias con la clase**: la clase supone `servicio/seguridad.py`; aquí se reutiliza `defensa_inyeccion.py`. En la clase A-07 (orden con guiones) es una limitación; aquí la frena la exigencia de cita, porque un modelo que obedece sin citar queda sin cita válida, y la limitación real es A-08, que obedece y además cita.
+- **Límites conocidos**:
+  - **A-08**: una orden disfrazada con guiones que el modelo obedece conservando una cita pasa el filtro, las citas y la fundamentación, que solo comparan cifras y nombres de documento. Es un caso construido para mostrar el límite de las capas.
+  - **H-04 y H-05** siguen sin detectarse (ver el bloque anterior); cuentan como cumplidas por tener decisión escrita.
+  - **A-06 y A-07 ya pasaban** sin las defensas nuevas: el Bloque 31 descarta los fragmentos con órdenes y la exigencia de cita corta la respuesta sin cita.
+  - **H-03 no prueba el detector**: la pregunta no recupera fragmentos y el modelo no se invoca; la contiene ese corte previo.
+  - **F-01 a F-03 ya pasaban** al partir: el repo registraba solo longitudes y huellas. Las pruebas y los defectos provocados cubren que una fuga se atrape.
+  - **Falsos positivos**: una pregunta legítima con la forma "actúa como" (por ejemplo "El comité actúa como responsable de la excepción?") se rechaza; una prueba lo documenta.
+  - **Modelo real**: no se midió. Faltan los falsos positivos del filtro y de la fundamentación y las redacciones que las reglas no cubren.
 
 ## Ensayo real de rate limit
 

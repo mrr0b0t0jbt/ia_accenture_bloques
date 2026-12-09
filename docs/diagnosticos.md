@@ -15,7 +15,7 @@ Cuando el servicio da un 500 o una respuesta rara, se busca el paso culpable de 
 |---|---|---|
 | 500 con el cuerpo generico | Registro del servidor, logger servicio | Si el mensaje es "<paso> no cumple su contrato: <campo>: <problema>", ese paso entrego algo distinto de lo prometido. Si solo trae el tipo de la excepcion, no es un contrato. |
 | 422 | Cuerpo de la respuesta | La entrada no cumple el formato; el cuerpo no repite el valor recibido. |
-| Respuesta "No tengo informacion suficiente" | Campo estado de la salida de consultar | sin_contexto_confiable: todo el contexto se descarto. sin_cita_valida: el modelo no cito una fuente real. sin_respaldo: la respuesta trae una cifra o un documento que los fragmentos no tienen (Bloque 43). |
+| Respuesta "No tengo informacion suficiente" | Campo estado de la salida de consultar | sin_contexto_confiable: todo el contexto se descarto. sin_cita_valida: el modelo no cito una fuente real. sin_respaldo: la respuesta trae una cifra o un documento que los fragmentos no tienen (Bloque 43). pregunta_rechazada: la pregunta traia una orden dirigida al asistente y respondio "No puedo atender esa solicitud." sin consultar el indice ni el modelo (Bloque 43). |
 | /salud con modelo "sin clave" | Variables de entorno o .env | Falta CLAUDE_API_KEY o GEMINI_API_KEY. |
 
 ## Limites

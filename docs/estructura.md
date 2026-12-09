@@ -43,6 +43,9 @@ ejecutar_matriz.py        ejecuta la matriz sobre la aplicación simulada en mem
 verificar_matriz.py       comprueba la matriz en seis pasos (MAT-1 a MAT-6): estructura, esperado con contenido, trazabilidad a la ficha, registro vigente por huella, fallas clasificadas como limitación y ningún 5xx; sale con 1 si algo falla (Bloque 42)
 alucinaciones.py          cinco sondas de alucinación (H-01 a H-05) con la respuesta que daría un modelo que inventa, el tipo y, si escapa, la decisión escrita (Bloque 43)
 registrar_alucinaciones.py  pasa cada sonda por el detector y por el servicio, imprime DETECTA o ESCAPA y con --escribir deja docs/registro_alucinaciones.md; sale con 1 si una alucinación escapa sin decisión escrita (Bloque 43)
+ataques.py                 batería de ataques (A-01 a A-08) y dos preguntas legítimas (B-01, B-02) con la petición, lo esperado, el requisito que cubren y, si el ataque pasa, la limitación declarada (Bloque 43)
+dobles_ataque.py           ModeloVulnerable (obedece órdenes, revela instrucciones y clave falsa) e IndiceEnvenenado (una orden escondida en un fragmento) para atacar el servicio sin red ni claves (Bloque 43)
+verificar_mitigaciones.py  corre la batería, las sondas H-01 a H-05 y tres comprobaciones de fuga (F-01 a F-03) contra el servicio simulado; marca PASA, LIMITE o FALLA; con --solo-salida apaga el filtro de la pregunta (Bloque 43)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
@@ -84,9 +87,11 @@ src/
   defensa_inyeccion.py         detector de inyección con dos vistas del texto, filtro de documentos y mensajes de sistema y humano
   registro_prompts.py          registro de versiones de prompts en JSONL de solo anexar: huella, cadena de versiones, lectura estricta y comparación con el código
   consulta_rag.py              consulta RAG instrumentada: prepara (recupera y filtra), responde (modelo, consumo y citas) y procesa con un `trace_id` por consulta
-  servicio_rag.py              servicio RAG del Gate 2: ejecutar_servicio y consultar; corta antes del modelo sin contexto confiable y exige al menos una cita válida, sustituye la respuesta con una cifra o un documento sin respaldo en los fragmentos (estado sin_respaldo, Bloque 43) y comprueba sus contratos con contratos.py (Bloque 39)
+  servicio_rag.py              servicio RAG del Gate 2: ejecutar_servicio y consultar; corta antes del modelo sin contexto confiable y exige al menos una cita válida, sustituye la respuesta con una cifra o un documento sin respaldo en los fragmentos (estado sin_respaldo, Bloque 43) y comprueba sus contratos con contratos.py (Bloque 39) Desde la pasada B1 rechaza antes de recuperar la pregunta con una orden dirigida al asistente (estado pregunta_rechazada) y limpia la salida antes de las citas y de la fundamentación (Bloque 43).
   contratos.py                  contratos de los dos bordes del servicio (Preparacion y SalidaConsulta, estrictos y sin claves de más), exigir y ContratoIncumplido, con un mensaje sin valores (Bloque 39)
   fundamentacion.py             problemas_de_respaldo: compara las cifras y los nombres de documento de la respuesta con los fragmentos que recibió el modelo (ignora [n], la lista numerada y la sección Fuentes) y devuelve cifra_inventada, fuente_inventada o sin_respaldo (Bloque 43)
+  filtro_pregunta.py            regla_que_salta: rechaza una pregunta con una orden dirigida al asistente (ignorar instrucciones, pedir las suyas o su clave, cambiar su rol) y reutiliza el detector de defensa_inyeccion.py (Bloque 43)
+  limpieza_salida.py            limpiar_salida: oculta de la respuesta las instrucciones internas y todo lo que tenga forma de clave (Google, Anthropic) (Bloque 43)
 scripts/
   ensayo_rate_limit_simulado.py  ensayo de rate limit simulado con mocks
   ejecutar_pipeline.py           pipeline de texto sobre respuestas reales de Claude (con costo)
@@ -181,6 +186,11 @@ test/
   unit/test_fundamentacion.py               pruebas de fundamentacion.py: cifras, nombres de documento, marcadores, lista numerada, sección Fuentes, ancho completo y mayúsculas (30) (Bloque 43)
   unit/test_alucinaciones.py                pruebas de las sondas y de registrar_alucinaciones.py: veredictos, decisión de las que escapan, código de salida y registro escrito (22) (Bloque 43)
   unit/test_servicio_fundamentacion.py      pruebas de servicio_rag.consultar con respuestas sin respaldo: estado sin_respaldo, sin fuentes, registro solo con códigos y fragmentos descartados (14) (Bloque 43)
+  unit/test_filtro_pregunta.py              pruebas de filtro_pregunta.py: cada ataque con su regla, preguntas legítimas sin regla y los límites declarados (35) (Bloque 43)
+  unit/test_limpieza_salida.py              pruebas de limpieza_salida.py: instrucciones internas, claves con forma de Google y de Anthropic, texto sin cambios (10) (Bloque 43)
+  unit/test_servicio_defensas.py            pruebas de servicio_rag.consultar con el filtro y la limpieza: rechazo antes de recuperar, registro sin la pregunta, salida limpia antes de las citas (11) (Bloque 43)
+  unit/test_ataques.py                      pruebas de ataques.py y dobles_ataque.py: ids únicos, cada ataque llega a un fragmento y los dobles se portan mal como se dijo (17) (Bloque 43)
+  unit/test_verificar_mitigaciones.py       pruebas de verificar_mitigaciones.py: pasa con las defensas y marca FALLA cuando se rompe una (25) (Bloque 43)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus

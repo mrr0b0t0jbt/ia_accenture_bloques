@@ -155,6 +155,8 @@ La Matriz de Pruebas (Bloque 42) responde lo contrario que la ejecución complet
 
 La detección de alucinaciones (Bloque 43) comprueba que lo que dice la respuesta tenga respaldo en los fragmentos que recibió el modelo. `src/fundamentacion.py` marca una cifra o un nombre de documento que los fragmentos no contienen, o una respuesta sin ningún fragmento; `servicio_rag.consultar` la sustituye por el mensaje seguro, sin fuentes y con el estado `sin_respaldo`. `python registrar_alucinaciones.py` pasa cinco alucinaciones provocadas (H-01 a H-05) por el detector y por el servicio, y con `--escribir` deja `docs/registro_alucinaciones.md`; sale con 1 si una escapa sin decisión escrita.
 
+Las mitigaciones de inyección y de fuga de datos (Bloque 43, pasada B1) se verifican atacando el servicio. `src/filtro_pregunta.py` rechaza la pregunta con una orden dirigida al asistente antes de recuperar y de llamar al modelo (estado `pregunta_rechazada`, "No puedo atender esa solicitud.") y `src/limpieza_salida.py` oculta de la respuesta las instrucciones internas y las claves. `python verificar_mitigaciones.py` ataca el servicio simulado con un modelo que obedece a propósito (`ataques.py`, `dobles_ataque.py`), repite las cinco sondas de alucinación y comprueba tres fugas (registros sin preguntas, clave que no sale, errores sin la entrada); con `--solo-salida` apaga el filtro de la pregunta y comprueba que la limpieza de la salida contiene sola las fugas. Sale con 1 si una comprobación falla sin limitación declarada.
+
 ## Más documentación
 
 - [docs/guia_por_bloques.md](docs/guia_por_bloques.md): el detalle de cada bloque, con comandos, cifras medidas y límites conocidos.
