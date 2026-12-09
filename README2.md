@@ -61,6 +61,7 @@ echo $?
 | Hay contexto limpio y el modelo cita al menos una fuente válida | `respondida` | La respuesta más la lista de fuentes |
 | Todos los fragmentos recuperados se descartan por sospecha de inyección | `sin_contexto_confiable` | "No tengo informacion suficiente y verificada para responder esto." El modelo **no se invoca** |
 | El modelo responde sin ninguna cita, o cita un número que no existe | `sin_cita_valida` | El mismo mensaje seguro, sin fuentes |
+| La respuesta trae una cifra o un documento que los fragmentos no tienen (Bloque 43) | `sin_respaldo` | El mismo mensaje seguro, sin fuentes |
 | El modelo responde que el contexto no alcanza | `sin_respuesta` | Esa frase, sin fuentes |
 
 Así, ninguna respuesta con texto del modelo sale sin al menos una cita real.

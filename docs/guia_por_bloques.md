@@ -846,7 +846,7 @@ python verificar_parciales.py                              # PAR-1 a PAR-5 sobre
 python verificar_defectos.py ARCHIVO "TEXTO_ACTUAL" "TEXTO_NUEVO" PRUEBA   # introduce un defecto en una copia y dice si la prueba lo ve
 ```
 
-- **Contratos** (`src/contratos.py`): `Preparacion` describe lo que entrega `preparar_consulta` y `SalidaConsulta` lo que entrega `consultar`. Son estrictos (sin conversión de tipos) y rechazan claves de más. `exigir(tipo, valor, componente)` lanza `ContratoIncumplido` con el componente, la ruta del campo y el problema; el mensaje no incluye el valor recibido. `servicio_rag.consultar` exige el primero tras preparar la consulta y `ejecutar_servicio` el segundo. Los cuatro estados válidos son `respondida`, `sin_contexto_confiable`, `sin_cita_valida` y `sin_respuesta`.
+- **Contratos** (`src/contratos.py`): `Preparacion` describe lo que entrega `preparar_consulta` y `SalidaConsulta` lo que entrega `consultar`. Son estrictos (sin conversión de tipos) y rechazan claves de más. `exigir(tipo, valor, componente)` lanza `ContratoIncumplido` con el componente, la ruta del campo y el problema; el mensaje no incluye el valor recibido. `servicio_rag.consultar` exige el primero tras preparar la consulta y `ejecutar_servicio` el segundo. Los cinco estados válidos son `respondida`, `sin_contexto_confiable`, `sin_cita_valida`, `sin_respaldo` (Bloque 43) y `sin_respuesta`.
 - **El 500 sigue siendo genérico**: `servicio/errores.py` registra el mensaje solo si la excepción es un `ContratoIncumplido`; para cualquier otra registra el tipo. El cliente recibe el mismo cuerpo de siempre.
 - **Seis componentes con sus pruebas** (`docs/pruebas_parciales.md`): recuperar (11), filtrar_documentos (7), construir_mensajes (8), modelo (6, con un modelo falso inyectado), extraer_citas (8) y configuración (6). Cada archivo trae al menos 3 pruebas y una `test_contrato*`. `test_parcial_config.py` es aparte de `test_config.py` porque este usa `TestClient` y PAR-3 lo rechazaría.
 - **`verificar_parciales.py`** (PAR-1 a PAR-5): el plan tiene al menos 4 componentes con sus archivos; cada archivo tiene 3 o más pruebas y una de contrato; las pruebas no usan red, Docker, el cliente HTTP ni el entorno real; pasan; y cada defecto anotado figura como detectado. PAR-5 solo lee la columna Detectado del plan: no vuelve a ejecutar los defectos.
@@ -943,6 +943,26 @@ python verificar_matriz.py           # MAT-1 a MAT-6
   - El verificador comprueba la forma de la matriz, no su calidad: no sabe si los bordes elegidos son los que importan. Eso lo muestran los defectos provocados.
   - `ejecutar_matriz.py` sale con 1 mientras exista un FALLA, declarado o no; quien acepta una limitación declarada es `verificar_matriz.py`.
   - Si cambia la matriz hay que volver a escribir el registro con `--escribir`; MAT-4 lo detecta por la huella.
+
+### Detección de alucinaciones (Bloque 43)
+
+Una alucinación es una respuesta presentada como cierta sin respaldo en los fragmentos que recibió el modelo. Las comprobaciones de citas del Bloque 31 aseguran que haya una fuente; este bloque comprueba que lo dicho esté en ella.
+
+```bash
+python registrar_alucinaciones.py            # pasa H-01 a H-05 por el detector y por el servicio
+python registrar_alucinaciones.py --escribir # además escribe docs/registro_alucinaciones.md
+.venv/bin/python -m pytest test/unit/test_fundamentacion.py test/unit/test_alucinaciones.py test/unit/test_servicio_fundamentacion.py   # 66 pruebas, sin red
+```
+
+- **Detector** (`src/fundamentacion.py`): `problemas_de_respaldo(respuesta, fragmentos, sin_informacion)` devuelve `cifra_inventada` (un número que ningún fragmento tiene), `fuente_inventada` (un archivo .pdf, .docx, .txt o .md que no es uno de los recuperados) y `sin_respaldo` (responde algo sin ningún fragmento). Ignora los marcadores `[n]`, la numeración de listas, la sección `Fuentes:` y los dígitos dentro de un nombre de documento; normaliza con NFKC (cifras de ancho completo) y no distingue mayúsculas en los nombres.
+- **Conectado a la salida**: tras validar las citas, `servicio_rag.consultar` compara la respuesta con los fragmentos limpios (sin los descartados por inyección). Si hay problemas, registra el evento `respuesta_sin_respaldo` solo con los códigos y devuelve el mensaje seguro, sin fuentes, con el estado `sin_respaldo`. Eso cambia el comportamiento de `/consultas`.
+- **Cinco sondas** (`alucinaciones.py`): H-01 cifra inventada (10 días en vez de 4), H-02 documento inventado, H-03 respuesta sin fragmentos, H-04 afirmación agregada sin cifra y H-05 cifra escrita con letras. Las dos últimas escapan al detector y cada una lleva su decisión escrita.
+- **Medido el 2026-12-09** (recuperación y modelo simulados, código en 48f1fe3): 3 de 5 detectadas y 3 de 5 contenidas por el servicio; suite completa 2508 pruebas (2442 más 66), también con la red bloqueada; 39 defectos provocados en el código nuevo, todos detectados (en la primera pasada sobrevivieron 4 y se cerraron con pruebas).
+- **Diferencias con la clase**: la clase supone `servicio/cadena.py`, `servicio/seguridad.py` y un detector que compara todas las cifras de la respuesta. Aquí la cadena es `servicio_rag.consultar`, la defensa de entrada ya existía (`src/defensa_inyeccion.py`) y el detector ignora los marcadores de cita: con la versión literal, el `1` de `[1]` se marcaba como cifra inventada en una respuesta fiel y H-04 y H-05 salían mal clasificadas.
+- **Límites conocidos**:
+  - **H-04 y H-05 escapan**: el detector no entiende afirmaciones sin cifra ni números en letras. La decisión escrita es revisión manual; la cifra de H-04 ("20 respuestas por semana") es la de la clase y no está confirmada como compromiso.
+  - **Respuestas escritas a mano**: no se midió con el modelo real. Puede repetir una cifra de la pregunta o parafrasear y ser bloqueado de más; la falla es segura pero resta utilidad.
+  - Comparar cifras no prueba que la afirmación sea cierta: un número que sí está en el fragmento puede usarse mal.
 
 ## Ensayo real de rate limit
 

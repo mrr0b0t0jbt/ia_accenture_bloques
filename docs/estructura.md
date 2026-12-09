@@ -41,6 +41,8 @@ verificar_registro.py     comprueba el registro en seis pasos (REG-1 a REG-6): e
 matriz_pruebas.py         Matriz de Pruebas: 6 escenarios (válido, inválido y de borde) con petición, esperado según la ficha y requisitos que cubre; MP-04 queda en FALLA como limitación declarada y RF-03 y RF-04 se declaran sin escenario HTTP (Bloque 42)
 ejecutar_matriz.py        ejecuta la matriz sobre la aplicación simulada en memoria (o por red con --url), marca PASA o FALLA con sus motivos y con --escribir deja docs/matriz_pruebas.md con la huella de la matriz; sale con 1 si algún escenario falla (Bloque 42)
 verificar_matriz.py       comprueba la matriz en seis pasos (MAT-1 a MAT-6): estructura, esperado con contenido, trazabilidad a la ficha, registro vigente por huella, fallas clasificadas como limitación y ningún 5xx; sale con 1 si algo falla (Bloque 42)
+alucinaciones.py          cinco sondas de alucinación (H-01 a H-05) con la respuesta que daría un modelo que inventa, el tipo y, si escapa, la decisión escrita (Bloque 43)
+registrar_alucinaciones.py  pasa cada sonda por el detector y por el servicio, imprime DETECTA o ESCAPA y con --escribir deja docs/registro_alucinaciones.md; sale con 1 si una alucinación escapa sin decisión escrita (Bloque 43)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
@@ -82,8 +84,9 @@ src/
   defensa_inyeccion.py         detector de inyección con dos vistas del texto, filtro de documentos y mensajes de sistema y humano
   registro_prompts.py          registro de versiones de prompts en JSONL de solo anexar: huella, cadena de versiones, lectura estricta y comparación con el código
   consulta_rag.py              consulta RAG instrumentada: prepara (recupera y filtra), responde (modelo, consumo y citas) y procesa con un `trace_id` por consulta
-  servicio_rag.py              servicio RAG del Gate 2: ejecutar_servicio y consultar; corta antes del modelo sin contexto confiable y exige al menos una cita válida y comprueba sus contratos con contratos.py (Bloque 39)
+  servicio_rag.py              servicio RAG del Gate 2: ejecutar_servicio y consultar; corta antes del modelo sin contexto confiable y exige al menos una cita válida, sustituye la respuesta con una cifra o un documento sin respaldo en los fragmentos (estado sin_respaldo, Bloque 43) y comprueba sus contratos con contratos.py (Bloque 39)
   contratos.py                  contratos de los dos bordes del servicio (Preparacion y SalidaConsulta, estrictos y sin claves de más), exigir y ContratoIncumplido, con un mensaje sin valores (Bloque 39)
+  fundamentacion.py             problemas_de_respaldo: compara las cifras y los nombres de documento de la respuesta con los fragmentos que recibió el modelo (ignora [n], la lista numerada y la sección Fuentes) y devuelve cifra_inventada, fuente_inventada o sin_respaldo (Bloque 43)
 scripts/
   ensayo_rate_limit_simulado.py  ensayo de rate limit simulado con mocks
   ejecutar_pipeline.py           pipeline de texto sobre respuestas reales de Claude (con costo)
@@ -175,6 +178,9 @@ test/
   unit/test_verificar_registro.py           pruebas de verificar_registro.py: el registro sano y cada comprobación REG-1 a REG-6 con su caso que falla (40) (Bloque 41)
   unit/test_ejecutar_matriz.py              pruebas de ejecutar_matriz.py con respuestas y clientes falsos: cumplir o no lo esperado, estado, textos y fuentes, falla de entorno, huella y registro (15) (Bloque 42)
   unit/test_verificar_matriz.py             pruebas de verificar_matriz.py: la matriz sana y cada comprobación MAT-1 a MAT-6 con su caso que falla, incluida la exención declarada de MAT-3 (20) (Bloque 42)
+  unit/test_fundamentacion.py               pruebas de fundamentacion.py: cifras, nombres de documento, marcadores, lista numerada, sección Fuentes, ancho completo y mayúsculas (30) (Bloque 43)
+  unit/test_alucinaciones.py                pruebas de las sondas y de registrar_alucinaciones.py: veredictos, decisión de las que escapan, código de salida y registro escrito (22) (Bloque 43)
+  unit/test_servicio_fundamentacion.py      pruebas de servicio_rag.consultar con respuestas sin respaldo: estado sin_respaldo, sin fuentes, registro solo con códigos y fragmentos descartados (14) (Bloque 43)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
@@ -243,6 +249,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   bitacora_ajustes.md   bitácora de la ejecución con datos simulados: ocho iteraciones con qué falló, palanca, cambio, cifra antes y después y decisión (Bloque 40)
   registro_ejecucion.md registro de la ejecución con datos simulados: zona automática generada por registrar_ejecucion.py y tres secciones escritas a mano (Bloque 41)
   matriz_pruebas.md     registro de la Matriz de Pruebas generado por ejecutar_matriz.py --escribir: fecha, huella de la matriz, cifra y una fila por escenario (Bloque 42)
+  registro_alucinaciones.md registro de las alucinaciones provocadas generado por registrar_alucinaciones.py --escribir: fecha, cifras y una fila por sonda con regla, contención y decisión (Bloque 43)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```
