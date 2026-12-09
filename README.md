@@ -151,6 +151,8 @@ La ejecución de extremo a extremo con datos simulados (Bloque 40) no usa claves
 
 El registro de una ejecución completa (Bloque 41) deja por escrito qué se ejecutó, con qué piezas reales o simuladas y qué resultó: con la composición levantada, `python registrar_ejecucion.py` escribe `docs/registro_ejecucion.md` (commit del código, imágenes, componentes con su modo, 14 escenarios por la interfaz, pruebas automáticas y ajustes) y `python verificar_registro.py` (REG-1 a REG-6) comprueba que el registro esté completo, que cuadre con el código vigente y que no tenga secretos. Las tres secciones finales (qué se observó, qué no se probó y siguiente paso) las escribe una persona; regenerar no las pisa.
 
+La Matriz de Pruebas (Bloque 42) responde lo contrario que la ejecución completa: qué casos no se pensaron y qué hace el servicio con ellos. `matriz_pruebas.py` lista 6 escenarios (válidos, inválidos y de borde) con su petición, lo esperado según la ficha y los requisitos que cubre; `python ejecutar_matriz.py` los envía a la aplicación simulada en memoria (sin red ni claves; con `--url`, a un servicio por red) y con `--escribir` deja `docs/matriz_pruebas.md` con la huella de la matriz; `python verificar_matriz.py` (MAT-1 a MAT-6) comprueba que la matriz esté completa, que cada escenario responda a la ficha, que el registro corresponda a la matriz actual y que toda falla sea una limitación declarada. Si cambia la matriz, hay que volver a escribir el registro (MAT-4 lo detecta).
+
 ## Más documentación
 
 - [docs/guia_por_bloques.md](docs/guia_por_bloques.md): el detalle de cada bloque, con comandos, cifras medidas y límites conocidos.
@@ -163,6 +165,7 @@ El registro de una ejecución completa (Bloque 41) deja por escrito qué se ejec
 - [docs/diagnosticos.md](docs/diagnosticos.md): cómo encontrar el paso que falla, sin red ni claves, con `diagnostico.py`.
 - [docs/bitacora_ajustes.md](docs/bitacora_ajustes.md): las ocho iteraciones de ajuste de la ejecución con datos simulados, con la cifra antes y después y la decisión de cada una.
 - [docs/registro_ejecucion.md](docs/registro_ejecucion.md): el registro de la ejecución con datos simulados (2026-12-09): commit, componentes reales y simulados, resultados y lo que no se probó.
+- [docs/matriz_pruebas.md](docs/matriz_pruebas.md): el registro de la Matriz de Pruebas (2026-12-09): 5 de 6 escenarios cumplidos, con el hallazgo de MP-04 declarado como limitación.
 - [docs/diagrama_arquitectura_servicio.png](docs/diagrama_arquitectura_servicio.png): el diagrama del servicio.
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
@@ -173,3 +176,4 @@ El registro de una ejecución completa (Bloque 41) deja por escrito qué se ejec
 - El montaje del índice con `compose.indice.yaml` se midió dentro de la composición con Podman el 2026-12-07 (corrida real del Bloque 40). Con Docker no está medido: ese archivo usa `userns_mode: keep-id`, que es solo de Podman.
 - La ejecución de extremo a extremo (Bloque 40) usa un índice y un modelo falsos: 14 de 14 escenarios cumplidos no mide la calidad del modelo real. Con cuatro preguntas nuevas, escritas después de ajustar, el índice simulado acertó una. La corrida real del 2026-12-07 (índice real, 12 preguntas, 10 llamadas al modelo) cumplió 11 de 12; el fallo fue de recuperación (ver la guía). Es una muestra pequeña y no se repitió.
 - El registro de ejecución (Bloque 41) describe una ejecución con recuperación y modelo simulados: sus 14 de 14 escenarios no son una medición del modelo real. El modo de la API se deduce inspeccionando el contenedor, y solo se midió con Podman. Si cambia el código, hay que regenerar el registro (REG-3 lo detecta).
+- La Matriz de Pruebas (Bloque 42) corre sobre la recuperación simulada, que busca palabras clave: la pregunta con la tilde escrita como signo suelto ("excepción" con la tilde separada, escenario MP-04) no encuentra el documento y responde que no tiene información. Está declarada como limitación y el escenario queda en FALLA (5 de 6); con el índice real de embeddings no se midió. RF-03 y RF-04 no tienen escenario HTTP: el descarte de fragmentos inyectados no se alcanza por HTTP con el índice simulado y la consulta de CVE (hito H4) no está construida.

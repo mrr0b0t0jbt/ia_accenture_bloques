@@ -38,6 +38,9 @@ ejecutar_escenarios.py    envía cada escenario por POST a la interfaz (a la API
 verificar_ejecucion.py    comprueba la ejecución de extremo a extremo en cinco pasos (EJE-1 a EJE-5): escenarios, bitácora, respuesta de la solución, escenarios cumplidos y repetición; necesita la composición simulada levantada; sale con 1 si algo falla (Bloque 40)
 registrar_ejecucion.py    con la composición levantada, genera la zona automática de docs/registro_ejecucion.md (commit, imágenes, componentes, 14 escenarios, pruebas y ajustes) y conserva lo escrito a mano; no escribe si el texto tiene forma de secreto ni si la interfaz no responde (Bloque 41)
 verificar_registro.py     comprueba el registro en seis pasos (REG-1 a REG-6): estructura, secciones manuales escritas, commit vigente, cifras coherentes con la tabla, piezas simuladas declaradas y sin secretos; sale con 1 si algo falla (Bloque 41)
+matriz_pruebas.py         Matriz de Pruebas: 6 escenarios (válido, inválido y de borde) con petición, esperado según la ficha y requisitos que cubre; MP-04 queda en FALLA como limitación declarada y RF-03 y RF-04 se declaran sin escenario HTTP (Bloque 42)
+ejecutar_matriz.py        ejecuta la matriz sobre la aplicación simulada en memoria (o por red con --url), marca PASA o FALLA con sus motivos y con --escribir deja docs/matriz_pruebas.md con la huella de la matriz; sale con 1 si algún escenario falla (Bloque 42)
+verificar_matriz.py       comprueba la matriz en seis pasos (MAT-1 a MAT-6): estructura, esperado con contenido, trazabilidad a la ficha, registro vigente por huella, fallas clasificadas como limitación y ningún 5xx; sale con 1 si algo falla (Bloque 42)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
@@ -170,6 +173,8 @@ test/
   unit/test_ejecutar_escenarios.py          pruebas de ejecutar_escenarios.py con un cliente simulado: evaluar, enviar por el contrato de cada destino, correr, imprimir, firma, salida 0 y 1, --dos-veces y --destino api (23) (Bloque 40)
   unit/test_registrar_ejecucion.py          pruebas de registrar_ejecucion.py con dobles: zona automática, modo de la API, imágenes, conteo de pruebas y de iteraciones, conservar lo manual y negarse a escribir con un secreto (48) (Bloque 41)
   unit/test_verificar_registro.py           pruebas de verificar_registro.py: el registro sano y cada comprobación REG-1 a REG-6 con su caso que falla (40) (Bloque 41)
+  unit/test_ejecutar_matriz.py              pruebas de ejecutar_matriz.py con respuestas y clientes falsos: cumplir o no lo esperado, estado, textos y fuentes, falla de entorno, huella y registro (15) (Bloque 42)
+  unit/test_verificar_matriz.py             pruebas de verificar_matriz.py: la matriz sana y cada comprobación MAT-1 a MAT-6 con su caso que falla, incluida la exención declarada de MAT-3 (20) (Bloque 42)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
@@ -237,6 +242,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   diagnosticos.md       cómo ubicar el paso que falla sin red ni claves: orden de uso, síntomas y límites (Bloque 39)
   bitacora_ajustes.md   bitácora de la ejecución con datos simulados: ocho iteraciones con qué falló, palanca, cambio, cifra antes y después y decisión (Bloque 40)
   registro_ejecucion.md registro de la ejecución con datos simulados: zona automática generada por registrar_ejecucion.py y tres secciones escritas a mano (Bloque 41)
+  matriz_pruebas.md     registro de la Matriz de Pruebas generado por ejecutar_matriz.py --escribir: fecha, huella de la matriz, cifra y una fila por escenario (Bloque 42)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```

@@ -918,7 +918,31 @@ docker compose down
   - Con Podman, `docker compose ps --format json` recorta el campo `Command`; por eso el modo se lee con `docker inspect`. No se midió con Docker.
   - REG-3 compara el commit anotado con el código actual; no prueba que el registro describa la ejecución que realmente se hizo.
   - La imagen aparece con el prefijo `docker.io/` porque así la nombra Podman.
-  - `iteraciones()` falla con `IndexError` si la bitácora tiene una línea que sea exactamente `| `; la bitácora actual no la tiene.
+  - `iteraciones()` falló con `IndexError` si la bitácora tenía una línea de dos caracteres como `| `; corregido en 64a0780, con su prueba.
+
+### Matriz de Pruebas: casos válidos, inválidos y de borde (Bloque 42)
+
+La ejecución completa responde si funciona con los casos que se pensaron; la Matriz de Pruebas pregunta qué casos no se pensaron y qué hace el servicio con ellos. Cada escenario lleva su petición, lo esperado (escrito desde la ficha antes de ejecutar), los requisitos que cubre, el resultado que calcula el ejecutor y, si falló, su clasificación y la decisión tomada.
+
+```bash
+python ejecutar_matriz.py            # ejecuta los 6 escenarios sobre la aplicación simulada en memoria (sin red ni claves)
+python ejecutar_matriz.py --escribir # además escribe docs/matriz_pruebas.md con la huella de la matriz
+python ejecutar_matriz.py --url http://127.0.0.1:8000   # contra un servicio por red (falla de entorno si no está arriba)
+python verificar_matriz.py           # MAT-1 a MAT-6
+.venv/bin/python -m pytest test/unit/test_ejecutar_matriz.py test/unit/test_verificar_matriz.py   # 35 pruebas, sin docker
+```
+
+- **Los seis escenarios** (`matriz_pruebas.py`): MP-01 válido, la pregunta de CA-01 en mayúsculas y con espacios sobrantes; MP-02 inválido, cuerpo sin el campo `pregunta`; MP-03 borde, 501 caracteres; MP-04 borde, "excepción" con la tilde escrita como signo suelto; MP-05 válido, la pregunta fuera del corpus de CA-03; MP-06 borde, dos caracteres con espacios alrededor (`"  ab  "`). La tilde suelta se escribe con `\N{COMBINING ACUTE ACCENT}` y el resto con `\xHH`, para que ningún editor la normalice sin avisar.
+- **Cuatro clasificaciones de una falla**: defecto (se corrige el servicio y queda una prueba), expectativa (se corrige la matriz y se anota por qué), limitación (se declara, el escenario sigue en FALLA) y entorno (no hubo respuesta que juzgar). Un escenario que falla no se borra.
+- **`verificar_matriz.py`** (MAT-1 a MAT-6): MAT-1 estructura (campos, ids únicos, al menos cuatro escenarios y los tres tipos); MAT-2 que cada esperado diga algo más que el estado; MAT-3 trazabilidad a `docs/ficha_diseno_funcional.md`; MAT-4 que la huella del registro sea la de la matriz actual; MAT-5 que toda falla sea una limitación con decisión escrita; MAT-6 que ningún escenario provoque un 5xx.
+- **Diferencias con la clase**: la clase usa el asistente de soporte (`/envios/{id}`, `manual.pdf`) y este repositorio el de vulnerabilidades, que solo tiene `/consultas` y `/salud`; los escenarios se reescribieron desde la ficha. El ejecutor inyecta de forma explícita el índice y el modelo simulados en `servicio.logica` (no depende de qué módulo se importó antes) y abre el cliente con `raise_server_exceptions=False`, para que un error interno llegue como un 500 que MAT-6 pueda juzgar. MAT-3 se adaptó: un requisito imprescindible sin escenario HTTP se acepta solo si la matriz lo declara en `SIN_ESCENARIO_HTTP` con su motivo (RF-03 y RF-04); un exento que tiene escenario, no es imprescindible o trae un motivo corto falla. MP-03 espera el texto "at most 500 characters" (el mismo de `casos.py` I-04 y `escenarios.py` E-12), y se agregó MP-06 en lugar del escenario "solo espacios" de la clase: aquí `recuperar()` también rechaza una pregunta de solo espacios con 422, de modo que ese escenario no distingue si falta el recorte de espacios del esquema.
+- **Medido el 2026-12-09** (recuperación y modelo simulados, código en 0c4f842): 5 de 6 escenarios cumplidos; el único FALLA es MP-04, clasificado como limitación; `verificar_matriz.py` 6 de 6; suite completa 2442 pruebas (2407 más 35), también con la red bloqueada. Con el servicio simulado levantado por uvicorn, `--url` dio el mismo 5 de 6; sin servicio dio 0 de 6 con `sin respuesta: ConnectError`. Con 8 defectos provocados en `servicio/` (límite 500 a 501, sin recorte de espacios, mínimo 3 a 1, código de error, palabra clave quitada, índice que devuelve siempre algo, índice sin normalizar mayúsculas y un 500 interno) la matriz detectó los 8; en la primera pasada sobrevivieron los tres de `esquemas.py` y se cerraron ajustando MP-03 y agregando MP-06. Con 7 casos provocados el verificador marcó la regla correcta, y con 15 cambios en los dos scripts las pruebas detectaron los 15 (uno sobrevivió al quitar una dependencia del registro versionado y se cerró con una prueba del orden de las claves de la huella).
+- **Límites conocidos**:
+  - **MP-04 es una limitación del índice simulado**, que busca palabras clave sin normalizar la tilde suelta; con la tilde unida responde bien. No se midió con el índice real de embeddings, así que no es una afirmación sobre el modelo real.
+  - **RF-03 y RF-04 no tienen escenario HTTP**: el descarte de fragmentos inyectados no se alcanza por HTTP con el índice simulado (lo cubren las pruebas parciales de filtrado) y la consulta de CVE contra el inventario (H4) no está construida.
+  - El verificador comprueba la forma de la matriz, no su calidad: no sabe si los bordes elegidos son los que importan. Eso lo muestran los defectos provocados.
+  - `ejecutar_matriz.py` sale con 1 mientras exista un FALLA, declarado o no; quien acepta una limitación declarada es `verificar_matriz.py`.
+  - Si cambia la matriz hay que volver a escribir el registro con `--escribir`; MAT-4 lo detecta por la huella.
 
 ## Ensayo real de rate limit
 
