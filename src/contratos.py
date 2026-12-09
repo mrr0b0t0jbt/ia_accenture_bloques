@@ -8,7 +8,7 @@ from typing import Literal
 from langchain_core.documents import Document
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-ESTADOS = ("respondida", "sin_contexto_confiable", "sin_cita_valida", "sin_respaldo", "sin_respuesta")
+ESTADOS = ("respondida", "pregunta_rechazada", "sin_contexto_confiable", "sin_cita_valida", "sin_respaldo", "sin_respuesta")
 
 
 class ContratoIncumplido(Exception):
@@ -36,7 +36,7 @@ class SalidaConsulta(BaseModel):
     respuesta: str
     fuentes: list[str]
     trace_id: str
-    estado: Literal["respondida", "sin_contexto_confiable", "sin_cita_valida", "sin_respaldo", "sin_respuesta"]
+    estado: Literal["respondida", "pregunta_rechazada", "sin_contexto_confiable", "sin_cita_valida", "sin_respaldo", "sin_respuesta"]
     truncado: bool
 
 

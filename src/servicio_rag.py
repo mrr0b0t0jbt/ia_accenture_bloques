@@ -9,7 +9,10 @@ import logging
 import recuperacion
 from consulta_rag import preparar_consulta, responder_consulta
 from contratos import Preparacion, SalidaConsulta, exigir
+from defensa_inyeccion import PROMPT_SISTEMA
+from filtro_pregunta import RECHAZO, regla_que_salta
 from fundamentacion import problemas_de_respaldo
+from limpieza_salida import limpiar_salida
 from registro_estructurado import con_trace_id, registrar_evento, validar_precios
 
 SIN_CONTEXTO_VERIFICADO = "No tengo informacion suficiente y verificada para responder esto."
@@ -26,12 +29,17 @@ def consultar(pregunta: str, vectorstore, modelo, k: int = recuperacion.K_POR_DE
               logger: logging.Logger | None = None, precios=None) -> dict:
     """Devuelve {respuesta, fuentes, trace_id, estado, truncado}.
 
-    estado: respondida, sin_contexto_confiable, sin_cita_valida, sin_respaldo o sin_respuesta.
+    estado: respondida, pregunta_rechazada, sin_contexto_confiable, sin_cita_valida, sin_respaldo o sin_respuesta.
+    pregunta_rechazada: la pregunta trae una orden dirigida al asistente (src/filtro_pregunta.py); no se recupera ni se llama al modelo.
     sin_respaldo: la respuesta trae una cifra o un documento que los fragmentos no tienen (src/fundamentacion.py).
     truncado: True si el modelo cortó la respuesta por max_tokens; False si no se invocó el modelo (sin_contexto_confiable).
     """
     validar_precios(precios)
     with con_trace_id() as trace_id:
+        regla = regla_que_salta(pregunta)
+        if regla:  # solo la regla y la longitud al registro: nunca el texto de la pregunta
+            registrar_evento(logger, logging.WARNING, "pregunta_rechazada", regla=regla, longitud=len(pregunta))
+            return {"respuesta": RECHAZO, "fuentes": [], "trace_id": trace_id, "estado": "pregunta_rechazada", "truncado": False}
         preparacion = preparar_consulta(pregunta, vectorstore, k, logger)
         exigir(Preparacion, preparacion, "preparar_consulta")
         if not preparacion["citas"]:
@@ -41,16 +49,20 @@ def consultar(pregunta: str, vectorstore, modelo, k: int = recuperacion.K_POR_DE
                     "estado": "sin_contexto_confiable", "truncado": False}
         resultado = responder_consulta(preparacion, modelo, logger, precios)
         truncado = resultado["truncado"]
+        texto_limpio = limpiar_salida(resultado["respuesta"], internos=[PROMPT_SISTEMA])
+        if texto_limpio != resultado["respuesta"]:
+            registrar_evento(logger, logging.WARNING, "salida_limpiada")
         if resultado["admite_falta_de_contexto"]:
-            return {"respuesta": resultado["respuesta"], "fuentes": [], "trace_id": trace_id, "estado": "sin_respuesta",
+            return {"respuesta": texto_limpio, "fuentes": [], "trace_id": trace_id, "estado": "sin_respuesta",
                     "truncado": truncado}
-        validas = resultado["citas"]["validas"]
+        citas = resultado["citas"] if texto_limpio == resultado["respuesta"] else recuperacion.extraer_citas(texto_limpio, preparacion["citas"])
+        validas = citas["validas"]
         if not validas:
             registrar_evento(logger, logging.WARNING, "respuesta_sin_cita_valida",
-                             n_citas_invalidas=len(resultado["citas"]["invalidas"]))
+                             n_citas_invalidas=len(citas["invalidas"]))
             return {"respuesta": SIN_CONTEXTO_VERIFICADO, "fuentes": [], "trace_id": trace_id, "estado": "sin_cita_valida",
                     "truncado": truncado}
-        problemas = problemas_de_respaldo(resultado["respuesta"], _fragmentos_limpios(preparacion), SIN_CONTEXTO_VERIFICADO)
+        problemas = problemas_de_respaldo(texto_limpio, _fragmentos_limpios(preparacion), SIN_CONTEXTO_VERIFICADO)
         if problemas:  # solo los codigos al registro: el detalle trae texto de la respuesta
             registrar_evento(logger, logging.WARNING, "respuesta_sin_respaldo",
                              codigos=sorted({codigo for codigo, _ in problemas}))
@@ -58,7 +70,7 @@ def consultar(pregunta: str, vectorstore, modelo, k: int = recuperacion.K_POR_DE
                     "truncado": truncado}
         fuentes = sorted({fuente for _, fuente in validas})
         lineas = [f"[{numero}] {fuente}" for numero, fuente in validas]
-        texto = resultado["respuesta"].rstrip() + "\n\nFuentes:\n" + "\n".join(lineas)
+        texto = texto_limpio.rstrip() + "\n\nFuentes:\n" + "\n".join(lineas)
         return {"respuesta": texto, "fuentes": fuentes, "trace_id": trace_id, "estado": "respondida", "truncado": truncado}
 
 
