@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-09 17:23:42 |
-| Commit del código | 64a0780 (sin cambios) |
+| Fecha (UTC) | 2026-12-09 18:10:26 |
+| Commit del código | dd557c8 (sin cambios) |
 | Python | 3.14.10 |
 | Imágenes | docker.io/asistente-vulnerabilidades/api:0.3 (healthy), docker.io/asistente-vulnerabilidades/interfaz:0.1 (healthy) |
 
@@ -22,7 +22,7 @@
 ## Resultados
 
 - Escenarios: 14 de 14 cumplidos (por la interfaz).
-- Pruebas automáticas: 2407 pasan, 0 fallan, 0 omitidas.
+- Pruebas automáticas: 2442 pasan, 0 fallan, 0 omitidas.
 - Ajustes: 8 iteraciones, 7 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
