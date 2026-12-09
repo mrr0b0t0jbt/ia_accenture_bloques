@@ -147,7 +147,7 @@ No usan la API real ni la red (todo está mockeado; una guarda de `test/unit/con
 
 Las pruebas parciales por componente de la cadena RAG viven en `test/unit/parciales/` y se corren solas con `.venv/bin/python -m pytest test/unit/parciales`. `python verificar_parciales.py` comprueba su plan (`docs/pruebas_parciales.md`) y `python diagnostico.py` recorre la cadena paso a paso con dobles y dice cuál falla; ninguno usa red ni claves.
 
-La ejecución de extremo a extremo con datos simulados (Bloque 40) no usa claves ni el modelo real: `COMPOSE_FILE=compose.yaml:compose.simulado.yaml docker compose up -d --build --wait` levanta la composición con un índice y un modelo falsos en la API, `python ejecutar_escenarios.py --dos-veces` envía 14 preguntas por la interfaz y comprueba lo esperado de cada una, y `python verificar_ejecucion.py` (EJE-1 a EJE-5) comprueba el conjunto, la bitácora de ajustes, que la solución responda y que dos corridas den lo mismo. Demuestra que la solución está armada, no que el modelo real responda bien.
+La ejecución de extremo a extremo con datos simulados (Bloque 40) no usa claves ni el modelo real: `COMPOSE_FILE=compose.yaml:compose.simulado.yaml docker compose up -d --build --wait` levanta la composición con un índice y un modelo falsos en la API, `python ejecutar_escenarios.py --dos-veces` envía 14 preguntas por la interfaz y comprueba lo esperado de cada una, y `python verificar_ejecucion.py` (EJE-1 a EJE-5) comprueba el conjunto, la bitácora de ajustes, que la solución responda y que dos corridas den lo mismo. Demuestra que la solución está armada, no que el modelo real responda bien. La corrida aparte con el índice y el modelo reales (12 preguntas) se describe en la guía por bloques.
 
 ## Más documentación
 
@@ -165,7 +165,7 @@ La ejecución de extremo a extremo con datos simulados (Bloque 40) no usa claves
 
 ## Límites conocidos de esta entrega
 
-- La composición y la interfaz se midieron con Podman 5.8.9. Con Docker solo se midió la imagen de la API (Bloque 37), no la composición ni la interfaz.
+- La composición y la interfaz se midieron con Podman 5.8.9. Con Docker 29.10.1 se midieron la imagen de la API (Bloque 37) y, el 2026-12-07, la composición simulada del Bloque 40 (14 de 14 escenarios y 5 de 5 comprobaciones). Con Docker no se midió la composición con el índice real.
 - La interfaz es un cliente delgado para uso local: publica en 127.0.0.1, reenvía el cuerpo de la pregunta a la API sin limitar su tamaño y envía la pregunta por POST para que no quede en los registros de acceso.
-- El montaje del índice con `compose.indice.yaml` todavía no se midió dentro de la composición: el volumen se verificó con `podman run` (Bloque 37, ver la guía por bloques).
-- La ejecución de extremo a extremo (Bloque 40) usa un índice y un modelo falsos: 14 de 14 escenarios cumplidos no mide la calidad del modelo real. Con cuatro preguntas nuevas, escritas después de ajustar, el índice simulado acertó una. No se midió ninguna corrida con el modelo real.
+- El montaje del índice con `compose.indice.yaml` se midió dentro de la composición con Podman el 2026-12-07 (corrida real del Bloque 40). Con Docker no está medido: ese archivo usa `userns_mode: keep-id`, que es solo de Podman.
+- La ejecución de extremo a extremo (Bloque 40) usa un índice y un modelo falsos: 14 de 14 escenarios cumplidos no mide la calidad del modelo real. Con cuatro preguntas nuevas, escritas después de ajustar, el índice simulado acertó una. La corrida real del 2026-12-07 (índice real, 12 preguntas, 10 llamadas al modelo) cumplió 11 de 12; el fallo fue de recuperación (ver la guía). Es una muestra pequeña y no se repitió.
