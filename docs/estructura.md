@@ -36,6 +36,8 @@ compose.simulado.yaml     se suma a compose.yaml para la ejecución con datos si
 escenarios.py             14 escenarios de extremo a extremo en 7 categorías (frecuente, variante, compuesta, fuera de alcance, sin mezcla, error esperado y control), con lo esperado escrito antes de ejecutar (Bloque 40)
 ejecutar_escenarios.py    envía cada escenario por POST a la interfaz (a la API con --destino api), evalúa estado, textos y fuentes y, con --dos-veces, comprueba que la segunda corrida repite el resultado; sale con 1 si algo falla (Bloque 40)
 verificar_ejecucion.py    comprueba la ejecución de extremo a extremo en cinco pasos (EJE-1 a EJE-5): escenarios, bitácora, respuesta de la solución, escenarios cumplidos y repetición; necesita la composición simulada levantada; sale con 1 si algo falla (Bloque 40)
+registrar_ejecucion.py    con la composición levantada, genera la zona automática de docs/registro_ejecucion.md (commit, imágenes, componentes, 14 escenarios, pruebas y ajustes) y conserva lo escrito a mano; no escribe si el texto tiene forma de secreto ni si la interfaz no responde (Bloque 41)
+verificar_registro.py     comprueba el registro en seis pasos (REG-1 a REG-6): estructura, secciones manuales escritas, commit vigente, cifras coherentes con la tabla, piezas simuladas declaradas y sin secretos; sale con 1 si algo falla (Bloque 41)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
@@ -166,6 +168,8 @@ test/
   unit/parciales/test_parcial_modelo_simulado.pyModeloSimulado: un fragmento, varios fragmentos (los une y cita cada uno) y ninguno (3) (Bloque 40)
   unit/test_verificar_ejecucion.py          pruebas de verificar_ejecucion.py: la ejecución sana, los cinco problemas de la clase, bitácora ausente o con decisión inválida y comprobaciones que fallan solas (14) (Bloque 40)
   unit/test_ejecutar_escenarios.py          pruebas de ejecutar_escenarios.py con un cliente simulado: evaluar, enviar por el contrato de cada destino, correr, imprimir, firma, salida 0 y 1, --dos-veces y --destino api (23) (Bloque 40)
+  unit/test_registrar_ejecucion.py          pruebas de registrar_ejecucion.py con dobles: zona automática, modo de la API, imágenes, conteo de pruebas y de iteraciones, conservar lo manual y negarse a escribir con un secreto (48) (Bloque 41)
+  unit/test_verificar_registro.py           pruebas de verificar_registro.py: el registro sano y cada comprobación REG-1 a REG-6 con su caso que falla (40) (Bloque 41)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
@@ -232,6 +236,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   pruebas_parciales.md  plan de pruebas parciales: seis componentes con su entrada, salida, doble, archivo, defecto introducido y si se detectó (Bloque 39)
   diagnosticos.md       cómo ubicar el paso que falla sin red ni claves: orden de uso, síntomas y límites (Bloque 39)
   bitacora_ajustes.md   bitácora de la ejecución con datos simulados: ocho iteraciones con qué falló, palanca, cambio, cifra antes y después y decisión (Bloque 40)
+  registro_ejecucion.md registro de la ejecución con datos simulados: zona automática generada por registrar_ejecucion.py y tres secciones escritas a mano (Bloque 41)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```

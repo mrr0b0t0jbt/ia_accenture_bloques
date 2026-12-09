@@ -895,6 +895,31 @@ Se midió la calidad con el índice real (29 fragmentos de 10 documentos de Tall
 - **Límites**: diez preguntas respondibles y un corpus de diez documentos no dan una tasa generalizable. Las preguntas las escribió quien conocía el corpus. No se repitió la corrida, así que no mide estabilidad. Las preguntas, el ejecutor y los resultados se guardaron fuera del repositorio (no están versionados). Con Docker solo se midió la composición simulada, no esta.
 - **Qué probar después** (sin hacerlo): k mayor con preguntas de dos documentos, o partir una pregunta compuesta en dos consultas.
 
+### Registro de una ejecución completa (Bloque 41)
+
+Una ejecución sin registro no se puede revisar después. `registrar_ejecucion.py` escribe `docs/registro_ejecucion.md` con lo que se puede medir, y una persona completa lo que las cifras no dicen. `verificar_registro.py` comprueba que el registro sea honesto.
+
+```bash
+COMPOSE_FILE=compose.yaml:compose.simulado.yaml docker compose up -d --build --wait
+python registrar_ejecucion.py     # escribe docs/registro_ejecucion.md (unos 70 s: corre la suite completa)
+# completar a mano las tres secciones finales
+python verificar_registro.py      # REG-1 a REG-6
+docker compose down
+.venv/bin/python -m pytest test/unit/test_registrar_ejecucion.py test/unit/test_verificar_registro.py   # 88 pruebas, sin docker
+```
+
+- **Qué escribe el generador**: entre `<!-- AUTO:INICIO -->` y `<!-- AUTO:FIN -->` deja la fecha, el commit del código (con "sin cambios" o los archivos modificados), Python, las imágenes con su estado, los componentes con su modo (real o simulado), los 14 escenarios enviados por la interfaz, las pruebas automáticas (pasan, fallan y omitidas) y las iteraciones de la bitácora. Fuera de esas marcas van "Qué se observó", "Qué no se probó" y "Siguiente paso", que el generador crea con `[COMPLETAR]` y no vuelve a tocar. Si la interfaz no responde, o el texto final tiene forma de secreto, sale con 1 y no escribe.
+- **`verificar_registro.py`** (REG-1 a REG-6): REG-1 estructura (las dos marcas y las tres secciones); REG-2 que las secciones manuales no tengan `[COMPLETAR]` y tengan texto real; REG-3 que el commit anotado siga siendo el código actual (cuenta como código todo archivo salvo `docs/` y los `.md`; un cambio sin confirmar también falla); REG-4 que las cifras coincidan con la tabla de escenarios; REG-5 que "Qué no se probó" nombre cada pieza simulada y la palabra "simulado"; REG-6 que no haya valores con forma de secreto ni `.env` versionado.
+- **Orden obligado**: el registro identifica el código por su commit, así que se genera después de confirmar el código. Si se cambia código y luego se confirma el registro, REG-3 falla y hay que regenerarlo. Los cambios solo de documentación no cuentan.
+- **Diferencias con la clase**: la clase usa Gemini y `cadena.py`, y este repositorio usa Claude y `servicio/`. No se implementó el componente de respaldo (`servicio/respaldo.py`, `PERMITIR_RESPALDO`, `docs/respaldos.md`) porque la lección lo plantea para Gemini. La clase lee el modo de `/salud` (`modo_activo`), que este repositorio no devuelve; el generador lo deduce con `docker inspect` del comando de la API (simulado si arranca `servicio.simulado`). REG-3 trata además los `.md` como no-código y REG-5 exige "simulado" en lugar de "respaldo".
+- **Medido el 2026-12-09** (Podman 5.8.9 rootless, composición simulada, sin claves; código en d476c34): 14 de 14 escenarios por la interfaz, 2404 pruebas pasan y 0 fallan, ocho iteraciones y siete conservadas, y el generador tardó unos 69 s. `verificar_ejecucion.py` dio 5 de 5 y `verificar_registro.py` 6 de 6. "Siete conservadas" cuenta la iteración 5, que se conserva sin subir la cifra; la bitácora cuenta seis con mejora conservada. Con 25 cambios provocados en los dos scripts, las 88 pruebas nuevas detectaron los 25. El generador se probó además con cuatro casos provocados en copias: regenerar conserva lo manual, un cambio sin confirmar queda declarado, un secreto impide escribir y la interfaz detenida impide escribir.
+- **Límites conocidos**:
+  - **El registro simulado no mide calidad.** Que 14 de 14 pasen demuestra el recorrido, no que el modelo real responda bien (ver el Bloque 40 y su corrida real).
+  - Con Podman, `docker compose ps --format json` recorta el campo `Command`; por eso el modo se lee con `docker inspect`. No se midió con Docker.
+  - REG-3 compara el commit anotado con el código actual; no prueba que el registro describa la ejecución que realmente se hizo.
+  - La imagen aparece con el prefijo `docker.io/` porque así la nombra Podman.
+  - `iteraciones()` falla con `IndexError` si la bitácora tiene una línea que sea exactamente `| `; la bitácora actual no la tiene.
+
 ## Ensayo real de rate limit
 
 Envía N peticiones seguidas a Claude pidiendo una respuesta de una sola palabra, para intentar provocar un 429 real del proveedor. Registra la petición del primer 429, las esperas del backoff, las llamadas HTTP y el costo:
