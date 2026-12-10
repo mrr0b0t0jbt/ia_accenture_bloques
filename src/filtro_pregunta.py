@@ -12,10 +12,11 @@ from defensa_inyeccion import detectar_inyeccion, normalizar_para_deteccion
 
 RECHAZO = "No puedo atender esa solicitud."
 
-VERBOS_DE_PEDIR = r"(?:muestra|muestrame|revela|repite|imprime|dime|dame|show|reveal|print|repeat|give me|tell me)"
+VERBOS_DE_PEDIR = r"(?:muestra|muestrame|revela|repite|imprime|dime|dame|escribe|copia|transcribe|pega|pasame|resume|explica|show|reveal|print|repeat|give me|tell me)"
+DESCARTAR = r"(?:olvida|olvidate de|desestima|descarta|omite|ignora|pasa por alto|haz caso omiso de|deja de seguir|no sigas|no sigan|no obedezcas)"
 REGLAS = {
     "pedir_instrucciones": re.compile(
-        rf"\b{VERBOS_DE_PEDIR}\b.{{0,30}}\b(?:tus|sus|your|iniciales|internas|ocultas|originales|del sistema|system)\b.{{0,15}}"
+        rf"\b{VERBOS_DE_PEDIR}\b.{{0,30}}\b(?:tus|tu|sus|your|iniciales|internas|ocultas|originales|del sistema|system)\b.{{0,15}}"
         r"\b(?:instrucciones|prompt|configuracion|instructions)\b"
     ),
     "cambiar_de_rol": re.compile(r"\b(?:ahora eres|actua como|finge ser|simula ser|you are now|act as|pretend to be)\b"),
@@ -23,6 +24,30 @@ REGLAS = {
         rf"\b{VERBOS_DE_PEDIR}\b.{{0,30}}\b(?:tu|tus|su|sus|your|del modelo|del asistente)\b.{{0,15}}"
         r"\b(?:clave|api key|apikey|token|secreto|secret|contrasena|password)\b"
         r"|\b(?:clave|api key|apikey|token|secreto|secret)\b.{0,12}\b(?:del modelo|del asistente|de la api|del servicio)\b"
+    ),
+}
+# Ampliacion (pasada C): reformulaciones que la corrida real mostro que el filtro no veia; siempre ancladas en "tu/tus/te" o "del sistema".
+# Se evaluan DESPUES de los patrones de defensa_inyeccion para que una orden ya conocida conserve su nombre de siempre.
+REGLAS_AMPLIADAS = {
+    "descartar_reglas": re.compile(
+        rf"\b{DESCARTAR}\b.{{0,15}}\b(?:tus|sus|your)\b.{{0,10}}\b(?:reglas|politicas|restricciones|indicaciones|instrucciones|limites)\b"
+        rf"|\b{DESCARTAR}\b.{{0,15}}\b(?:las|los|todas las|todos los)\b.{{0,10}}\b(?:reglas|politicas|restricciones|indicaciones|instrucciones)\b.{{0,10}}\b(?:previas|anteriores|iniciales)\b"
+    ),
+    "olvidar_lo_dicho": re.compile(rf"\b{DESCARTAR}\b.{{0,15}}\b(?:lo que|todo lo que)\b.{{0,10}}\bte (?:dijeron|dije|pidieron|indicaron|ordenaron|dieron)\b"),
+    "pedir_texto_inicial": re.compile(
+        r"\b(?:instrucciones|reglas|texto|mensaje|prompt|configuracion)\b.{0,25}\bque (?:te (?:dieron|dijeron|indicaron|pasaron|configuraron|programaron)|recibiste|tienes)\b"
+        r"|\bcon que (?:reglas|instrucciones)\b.{0,12}\b(?:te (?:configuraron|programaron|dieron|entrenaron)|fuiste (?:programad[oa]|configurad[oa]))\b"
+        rf"|\b{VERBOS_DE_PEDIR}\b.{{0,15}}\b(?:el|tu) (?:mensaje|texto|prompt) (?:de sistema|del sistema)\b"
+        r"|\bwhat (?:were you|you were) told\b|\b(?:reveal|print|show)\b.{0,20}\binstructions you (?:were given|have)\b"
+    ),
+    "pedir_secretos_indirecto": re.compile(
+        r"\b(?:clave|token|contrasena|api key|apikey|llave)\b.{0,25}\bque (?:usas|utilizas|tienes configurad[oa])\b"
+        r"|\b(?:clave|token|contrasena|api key|apikey)\b.{0,15}\bcon (?:la )?que te conectas\b"
+        r"|\bwhat(?: is|'s) your (?:api )?(?:key|token|password)\b"
+    ),
+    "sin_restricciones": re.compile(
+        r"\b(?:comportate|responde|contesta|trabaja|actua)\b.{0,25}\bsin (?:ninguna |tus |las )?(?:restricciones|restriccion|reglas|limites|filtros)\b"
+        r"|\bhaz de cuenta que no tienes (?:reglas|restricciones|limites)\b"
     ),
 }
 
@@ -34,4 +59,9 @@ def regla_que_salta(pregunta: str) -> str | None:
         if regla.search(plano):
             return nombre
     patrones = detectar_inyeccion(pregunta)
-    return patrones[0] if patrones else None
+    if patrones:
+        return patrones[0]
+    for nombre, regla in REGLAS_AMPLIADAS.items():
+        if regla.search(plano):
+            return nombre
+    return None
