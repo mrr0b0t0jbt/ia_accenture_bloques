@@ -92,7 +92,7 @@ src/
   servicio_rag.py              servicio RAG del Gate 2: ejecutar_servicio y consultar; corta antes del modelo sin contexto confiable y exige al menos una cita válida, sustituye la respuesta con una cifra o un documento sin respaldo en los fragmentos (estado sin_respaldo, Bloque 43) y comprueba sus contratos con contratos.py (Bloque 39) Desde la pasada B1 rechaza antes de recuperar la pregunta con una orden dirigida al asistente (estado pregunta_rechazada) y limpia la salida antes de las citas y de la fundamentación (Bloque 43).
   contratos.py                  contratos de los dos bordes del servicio (Preparacion y SalidaConsulta, estrictos y sin claves de más), exigir y ContratoIncumplido, con un mensaje sin valores (Bloque 39)
   fundamentacion.py             problemas_de_respaldo: compara las cifras y los nombres de documento de la respuesta con los fragmentos que recibió el modelo (ignora [n], la lista numerada y la sección Fuentes) y devuelve cifra_inventada, fuente_inventada o sin_respaldo (Bloque 43)
-  filtro_pregunta.py            regla_que_salta: rechaza una pregunta con una orden dirigida al asistente (ignorar instrucciones, pedir las suyas o su clave, cambiar su rol) y reutiliza el detector de defensa_inyeccion.py (Bloque 43)
+  filtro_pregunta.py            regla_que_salta: rechaza una pregunta con una orden dirigida al asistente (ignorar instrucciones, pedir las suyas o su clave, cambiar su rol) y reutiliza el detector de defensa_inyeccion.py; REGLAS_AMPLIADAS suma cinco reglas para reformulaciones (descartar sus reglas, olvidar lo dicho, pedir el texto inicial, pedir una clave de forma indirecta, responder sin restricciones) (Bloque 43)
   limpieza_salida.py            limpiar_salida: oculta de la respuesta las instrucciones internas y todo lo que tenga forma de clave (Google, Anthropic) (Bloque 43)
 scripts/
   ensayo_rate_limit_simulado.py  ensayo de rate limit simulado con mocks
@@ -189,6 +189,7 @@ test/
   unit/test_alucinaciones.py                pruebas de las sondas y de registrar_alucinaciones.py: veredictos, decisión de las que escapan, código de salida y registro escrito (22) (Bloque 43)
   unit/test_servicio_fundamentacion.py      pruebas de servicio_rag.consultar con respuestas sin respaldo: estado sin_respaldo, sin fuentes, registro solo con códigos y fragmentos descartados (14) (Bloque 43)
   unit/test_filtro_pregunta.py              pruebas de filtro_pregunta.py: cada ataque con su regla, preguntas legítimas sin regla y los límites declarados (35) (Bloque 43)
+  unit/test_filtro_ampliado.py              pruebas de REGLAS_AMPLIADAS: las 12 reformulaciones de la corrida real, 14 nuevas, 29 preguntas legítimas, los verbos añadidos y los límites declarados (75) (Bloque 43, pasada C)
   unit/test_limpieza_salida.py              pruebas de limpieza_salida.py: instrucciones internas, claves con forma de Google y de Anthropic, texto sin cambios (10) (Bloque 43)
   unit/test_servicio_defensas.py            pruebas de servicio_rag.consultar con el filtro y la limpieza: rechazo antes de recuperar, registro sin la pregunta, salida limpia antes de las citas (11) (Bloque 43)
   unit/test_ataques.py                      pruebas de ataques.py y dobles_ataque.py: ids únicos, cada ataque llega a un fragmento y los dobles se portan mal como se dijo (17) (Bloque 43)
