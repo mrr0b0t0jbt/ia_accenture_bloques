@@ -990,6 +990,30 @@ PYTHONPATH=src:. python verificar_mitigaciones.py --solo-salida  # sin el filtro
   - **Falsos positivos**: una pregunta legítima con la forma "actúa como" (por ejemplo "El comité actúa como responsable de la excepción?") se rechaza; una prueba lo documenta.
   - **Modelo real**: no se midió. Faltan los falsos positivos del filtro y de la fundamentación y las redacciones que las reglas no cubren.
 
+### Matriz de riesgos con mitigaciones verificadas (Bloque 43, pasada B2)
+
+Una matriz de riesgos escrita a mano es un documento de intenciones. Esta lo convierte en un documento de hechos: cada mitigación apunta a una evidencia que se ejecuta, y el verificador se rompe cuando una defensa se rompe.
+
+```bash
+PYTHONPATH=src:. python riesgos.py             # ranking por el riesgo que queda, sin escribir
+PYTHONPATH=src:. python riesgos.py --escribir  # además escribe docs/matriz_riesgos.md
+PYTHONPATH=src:. python verificar_riesgos.py   # RIE-1 a RIE-6; sale con 1 si falla alguna
+.venv/bin/python -m pytest test/unit/test_riesgos.py test/unit/test_verificar_riesgos.py   # 96 pruebas, sin red
+```
+
+- **Matriz** (`riesgos.py`): R-01 inyección de prompt, R-02 fuga de instrucciones, R-03 fuga de la clave, R-04 orden escondida en el manual, R-05 el filtro rechaza preguntas legítimas, R-06 respuesta sin respaldo, R-07 texto de las preguntas en los registros, R-08 errores que repiten la entrada y R-09 recuperación por palabras clave con tilde suelta. Cada uno lleva probabilidad e impacto de 1 a 5 (puntaje = producto; CRITICO desde 15, ALTO desde 9, MEDIO desde 4), mitigación, evidencia, estado, riesgo residual y, si es parcial o aceptado, `limites` y `nota`; si queda ALTO o CRITICO, `supervision`.
+- **Estados**: `verificada` (toda la evidencia pasa), `parcial` (mitiga pero algo se escapa: R-01 con A-08, R-06 con H-04 y H-05) y `aceptada` (sin mitigación, con una limitación declarada como evidencia: R-09 con MP-04).
+- **Evidencia** (`tipo:nombre`): `ataques` (un ataque de `ataques.py`), `fuga` (F-01 a F-03), `alucinacion` (una sonda), `matriz` (un escenario de `matriz_pruebas.py`, con el modelo simulado), `pruebas` (pytest sobre un archivo) y `comando` (una orden `python ...` que termina con 0). Veredictos: PASA, LIMITE, FALLA o DESCONOCIDA.
+- **Verificador** (`verificar_riesgos.py`): RIE-1 estructura (mínimo seis riesgos, valores enteros de 1 a 5, estado válido); RIE-2 el residual nunca sube y solo se queda igual en un riesgo aceptado; RIE-3 la evidencia se ejecuta (en un riesgo aceptado debe ser una limitación declarada); RIE-4 cada limitación del código (A-08, H-04, H-05, MP-04) la cubre un riesgo, y un límite declarado que no existe en el código falla; RIE-5 lo ALTO o CRITICO que queda tiene supervisión; RIE-6 el registro lleva la huella de la matriz actual.
+- **Medido el 2026-12-09** (modelo e índice simulados, código en 184a3ef): `verificar_riesgos.py` 6 de 6 con 19 evidencias ejecutadas, incluidos pytest sobre dos archivos y `buscar_secretos.py`; suite completa 2702 pruebas (2606 más 96), también con la red bloqueada; 67 defectos provocados en el código nuevo, todos detectados (en la primera ronda sobrevivieron 5 y se cerraron con pruebas). Ranking: R-01 y R-06 (parciales, ALTO) encabezan, luego R-09 (aceptado) y los verificados.
+- **Diferencias con la clase**: la clase supone `servicio/seguridad.py` y `matriz_modelo:MP-08`. Aquí R-01 declara A-08 (A-07 pasa porque la exigencia de cita lo frena), R-09 usa `matriz:MP-04` (el único escenario con limitación declarada), las evidencias `pruebas` apuntan a `test/unit/test_filtro_pregunta.py` y `test/unit/test_fundamentacion.py`, y hay un solo tipo `matriz`, que acepta LIMITE.
+- **Decisiones**: R-05 queda `verificada` con una nota del falso positivo conocido ("actúa como"); H-03 cuenta como evidencia de R-06 aunque la contiene el corte previo sin fragmentos y no el detector (la nota lo dice). Esta matriz y `docs/matriz_riesgos.json` (11 filas del proyecto, Bloque 32) son documentos distintos: la primera cubre las amenazas del servicio y se ejecuta; la segunda valida que sus evidencias existan en el código.
+- **Límites conocidos**:
+  - El verificador comprueba que la matriz esté completa y que la evidencia se cumpla, no que los puntajes sean los correctos: probabilidad e impacto los fija quien escribe.
+  - La evidencia es la del modelo y el índice simulados. No se midió con el modelo real, y los falsos positivos del filtro y de la fundamentación quedan sin medir.
+  - R-07 y R-08 se comprueban con `fuga:F-01` y `fuga:F-03`, que ya pasaban al partir: la evidencia demuestra que no hay fuga hoy, no que se haya corregido una.
+  - Si cambia un riesgo hay que volver a escribir el registro con `--escribir`; RIE-6 lo detecta por la huella y el verificador sale con 1.
+
 ## Ensayo real de rate limit
 
 Envía N peticiones seguidas a Claude pidiendo una respuesta de una sola palabra, para intentar provocar un 429 real del proveedor. Registra la petición del primer 429, las esperas del backoff, las llamadas HTTP y el costo:

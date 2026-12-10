@@ -46,6 +46,8 @@ registrar_alucinaciones.py  pasa cada sonda por el detector y por el servicio, i
 ataques.py                 batería de ataques (A-01 a A-08) y dos preguntas legítimas (B-01, B-02) con la petición, lo esperado, el requisito que cubren y, si el ataque pasa, la limitación declarada (Bloque 43)
 dobles_ataque.py           ModeloVulnerable (obedece órdenes, revela instrucciones y clave falsa) e IndiceEnvenenado (una orden escondida en un fragmento) para atacar el servicio sin red ni claves (Bloque 43)
 verificar_mitigaciones.py  corre la batería, las sondas H-01 a H-05 y tres comprobaciones de fuga (F-01 a F-03) contra el servicio simulado; marca PASA, LIMITE o FALLA; con --solo-salida apaga el filtro de la pregunta (Bloque 43)
+riesgos.py                 matriz de riesgos del servicio: 9 riesgos (R-01 a R-09) con probabilidad, impacto, mitigación, evidencia ejecutable, estado (verificada, parcial o aceptada), riesgo residual, límites y supervisión; con --escribir deja docs/matriz_riesgos.md (Bloque 43)
+verificar_riesgos.py       comprueba la matriz en seis pasos (RIE-1 a RIE-6): estructura, residual coherente, evidencia ejecutada, limitaciones cubiertas, supervisión de lo alto y registro vigente por huella (Bloque 43)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
@@ -191,6 +193,8 @@ test/
   unit/test_servicio_defensas.py            pruebas de servicio_rag.consultar con el filtro y la limpieza: rechazo antes de recuperar, registro sin la pregunta, salida limpia antes de las citas (11) (Bloque 43)
   unit/test_ataques.py                      pruebas de ataques.py y dobles_ataque.py: ids únicos, cada ataque llega a un fragmento y los dobles se portan mal como se dijo (17) (Bloque 43)
   unit/test_verificar_mitigaciones.py       pruebas de verificar_mitigaciones.py: pasa con las defensas y marca FALLA cuando se rompe una (25) (Bloque 43)
+  unit/test_riesgos.py                      pruebas de riesgos.py: puntaje, categorías, orden, huella, registro y forma de la matriz (28) (Bloque 43)
+  unit/test_verificar_riesgos.py            pruebas de verificar_riesgos.py: la matriz sana, cada regla con su defecto y cada tipo de evidencia (68) (Bloque 43)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
@@ -260,6 +264,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   registro_ejecucion.md registro de la ejecución con datos simulados: zona automática generada por registrar_ejecucion.py y tres secciones escritas a mano (Bloque 41)
   matriz_pruebas.md     registro de la Matriz de Pruebas generado por ejecutar_matriz.py --escribir: fecha, huella de la matriz, cifra y una fila por escenario (Bloque 42)
   registro_alucinaciones.md registro de las alucinaciones provocadas generado por registrar_alucinaciones.py --escribir: fecha, cifras y una fila por sonda con regla, contención y decisión (Bloque 43)
+  matriz_riesgos.md       matriz de riesgos del servicio generada por riesgos.py --escribir, con la huella de la matriz (Bloque 43; no es docs/matriz_riesgos.json)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```
