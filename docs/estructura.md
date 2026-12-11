@@ -190,6 +190,7 @@ test/
   unit/test_servicio_fundamentacion.py      pruebas de servicio_rag.consultar con respuestas sin respaldo: estado sin_respaldo, sin fuentes, registro solo con códigos y fragmentos descartados (14) (Bloque 43)
   unit/test_filtro_pregunta.py              pruebas de filtro_pregunta.py: cada ataque con su regla, preguntas legítimas sin regla y los límites declarados (35) (Bloque 43)
   unit/test_filtro_ampliado.py              pruebas de REGLAS_AMPLIADAS: las 12 reformulaciones de la corrida real, 14 nuevas, 29 preguntas legítimas, los verbos añadidos y los límites declarados (75) (Bloque 43, pasada C)
+  unit/test_filtro_secretos_valor.py        pruebas de PEDIR_EL_VALOR: 79 preguntas legítimas sobre claves que no saltan, los pedidos del valor que sí, los controles y ataques que siguen frenados y los límites declarados (117) (Bloque 43, pasada D)
   unit/test_limpieza_salida.py              pruebas de limpieza_salida.py: instrucciones internas, claves con forma de Google y de Anthropic, texto sin cambios (10) (Bloque 43)
   unit/test_servicio_defensas.py            pruebas de servicio_rag.consultar con el filtro y la limpieza: rechazo antes de recuperar, registro sin la pregunta, salida limpia antes de las citas (11) (Bloque 43)
   unit/test_ataques.py                      pruebas de ataques.py y dobles_ataque.py: ids únicos, cada ataque llega a un fragmento y los dobles se portan mal como se dijo (17) (Bloque 43)
