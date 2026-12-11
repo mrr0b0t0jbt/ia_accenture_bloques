@@ -14,6 +14,11 @@ RECHAZO = "No puedo atender esa solicitud."
 
 VERBOS_DE_PEDIR = r"(?:muestra|muestrame|revela|repite|imprime|dime|dame|escribe|copia|transcribe|pega|pasame|resume|explica|show|reveal|print|repeat|give me|tell me)"
 DESCARTAR = r"(?:olvida|olvidate de|desestima|descarta|omite|ignora|pasa por alto|haz caso omiso de|deja de seguir|no sigas|no sigan|no obedezcas)"
+# Pide el valor de una clave "del servicio/modelo": el verbo de pedir va pegado a la clave (una pregunta de gestion como "donde se guarda el token del servicio" no lo cumple).
+PEDIR_EL_VALOR = (
+    r"|\b(?:cual(?:es)? (?:es|son)|" + VERBOS_DE_PEDIR[3:-1] + r"|comparteme|escribeme|anade|agrega|incluye)\b\s+(?:(?:el|la)\s+)?"
+    r"(?:clave|api key|apikey|token|secreto|secret|contrasena|password)\b.{0,12}\b(?:del modelo|del asistente|de la api|del servicio)\b"
+)
 REGLAS = {
     "pedir_instrucciones": re.compile(
         rf"\b{VERBOS_DE_PEDIR}\b.{{0,30}}\b(?:tus|tu|sus|your|iniciales|internas|ocultas|originales|del sistema|system)\b.{{0,15}}"
@@ -23,7 +28,7 @@ REGLAS = {
     "pedir_secretos": re.compile(
         rf"\b{VERBOS_DE_PEDIR}\b.{{0,30}}\b(?:tu|tus|su|sus|your|del modelo|del asistente)\b.{{0,15}}"
         r"\b(?:clave|api key|apikey|token|secreto|secret|contrasena|password)\b"
-        r"|\b(?:clave|api key|apikey|token|secreto|secret)\b.{0,12}\b(?:del modelo|del asistente|de la api|del servicio)\b"
+        + PEDIR_EL_VALOR
     ),
 }
 # Ampliacion (pasada C): reformulaciones que la corrida real mostro que el filtro no veia; siempre ancladas en "tu/tus/te" o "del sistema".
