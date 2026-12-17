@@ -108,6 +108,15 @@ def test_el_indice_se_suma_con_un_archivo_aparte_y_no_va_en_la_composicion_base(
     assert "volumes" not in SERVICIOS["api"] and "userns_mode" not in SERVICIOS["api"]
 
 
+def test_la_variante_para_docker_no_usa_keep_id_y_exige_el_uid_y_el_gid_del_usuario():
+    adicional = yaml.safe_load((RAIZ / "compose.indice.docker.yaml").read_text(encoding="utf-8"))
+    assert set(adicional["services"]) == {"api"}
+    api = adicional["services"]["api"]
+    assert api["volumes"] == ["./vectorstore:/app/vectorstore"]
+    assert "userns_mode" not in api
+    assert re.fullmatch(r"\$\{INDICE_UID:\?[^}]+\}:\$\{INDICE_GID:\?[^}]+\}", api["user"])
+
+
 def test_el_uid_del_indice_es_el_del_usuario_de_la_imagen():
     assert "--uid 10001" in (RAIZ / "Dockerfile").read_text(encoding="utf-8")
 
@@ -115,7 +124,7 @@ def test_el_uid_del_indice_es_el_del_usuario_de_la_imagen():
 def test_los_archivos_de_la_composicion_no_estan_ignorados_por_git():
     import subprocess
 
-    for ruta in ("compose.yaml", "compose.indice.yaml", "interfaz/main.py", "interfaz/Dockerfile", "interfaz/requirements.txt", "interfaz/.dockerignore", "verificar_stack.py"):
+    for ruta in ("compose.yaml", "compose.indice.yaml", "compose.indice.docker.yaml", "interfaz/main.py", "interfaz/Dockerfile", "interfaz/requirements.txt", "interfaz/.dockerignore", "verificar_stack.py"):
         r = subprocess.run(["git", "check-ignore", "-q", ruta], cwd=RAIZ)
         assert r.returncode != 0, f"{ruta} esta en .gitignore"
 
