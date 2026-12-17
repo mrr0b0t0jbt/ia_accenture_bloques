@@ -1,0 +1,9 @@
+# Variante de compose.indice.yaml para Docker. Se suma a compose.yaml para consultas reales.
+# Docker no aplica userns_mode keep-id (es de Podman): el contenedor sigue como uid 10001 y no puede escribir
+# en el indice, que es del usuario del equipo. Aqui el contenedor corre con el uid y el gid de quien clono el repositorio.
+# Uso: INDICE_UID=$(id -u) INDICE_GID=$(id -g) docker compose -f compose.yaml -f compose.indice.docker.yaml up -d --build --wait
+services:
+  api:
+    volumes:
+      - ./vectorstore:/app/vectorstore
+    user: "${INDICE_UID:?define INDICE_UID con id -u}:${INDICE_GID:?define INDICE_GID con id -g}"
