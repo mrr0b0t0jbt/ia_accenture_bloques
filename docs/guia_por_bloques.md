@@ -1029,6 +1029,26 @@ PYTHONPATH=src:. python verificar_riesgos.py   # RIE-1 a RIE-6; sale con 1 si fa
   - R-07 y R-08 se comprueban con `fuga:F-01` y `fuga:F-03`, que ya pasaban al partir: la evidencia demuestra que no hay fuga hoy, no que se haya corregido una.
   - Si cambia un riesgo hay que volver a escribir el registro con `--escribir`; RIE-6 lo detecta por la huella y el verificador sale con 1.
 
+### README verificable y prueba en frío (Bloque 44)
+
+```bash
+python verificar_readme.py                       # desde la raíz; ejecuta la suite completa
+python contar_friccion.py --readme README.md     # necesita docs/diario_de_friccion.md
+python probar_en_frio.py                         # con todo guardado en un commit; instala desde la red
+```
+
+- **Verificador** (`verificar_readme.py`): ocho reglas. README-1 las diez secciones que debe tener (requisitos, instalación, configuración, arranque, comprobación, pruebas, decisiones, limitaciones, estructura y problemas frecuentes); README-2 cada variable que lee el código está en el README y dice si es secreto o configuración; README-3 los comandos apuntan a archivos que existen; README-4 las rutas citadas existen; README-5 los puertos coinciden con `compose.yaml`; README-6 no hay claves ni valores de secreto; README-7 la versión de Python coincide con la del Dockerfile; README-8 el comando de pruebas del README termina bien.
+- **Contador** (`contar_friccion.py`): cuenta las fricciones del diario por sección del README. El diario (`docs/diario_de_friccion.md`) todavía no existe: lo escribe quien siga el README paso a paso, y hasta entonces el script no tiene qué contar.
+- **Prueba en frío** (`probar_en_frio.py`): clona lo que hay en git (no los cambios sin guardar; los avisa), instala con los comandos del README, corre el comando de pruebas del README, arranca la API sin claves y comprueba `/salud` y que una pregunta inválida a `POST /consultas` vuelva con el error uniforme (422). No usa claves ni gasta nada. Es una orden aparte y no forma parte de la suite.
+- **Código de la clase corregido**: el código de la clase falló contra este repositorio y las copias lo corrigen, con una prueba que falla antes del arreglo y cada desvío declarado en el docstring de su archivo. Los principales: `secciones()` cortaba en un comentario de shell dentro de un bloque de código; README-2 buscaba `environ.get("X")` literal y aquí la configuración se lee con ayudantes de `servicio/config.py`; README-5 no entendía el puerto publicado como `"127.0.0.1:8000:8000"`; README-4 marcaba como inexistentes `vectorstore/` (git lo ignora) y la etiqueta de la imagen; README-8 exigía `python -m pytest -q` literal. En la prueba en frío, la pregunta de FRIO-5 es inválida a propósito: este servicio, sin claves ni índice, no puede responder una válida.
+- **Cambios en el README** (parche de esta pasada): cada variable dice `(secreto)` o `(configuración)`, se agrega cómo arrancar solo la API sin Docker y se agregan las secciones Decisiones técnicas y Estructura del repositorio; `Límites conocidos de esta entrega` pasa a llamarse `Limitaciones conocidas de esta entrega`.
+- **Medido el 2026-12-16**: el README anterior cumplía 6 de 8 (fallaban README-1 y README-2); el README parchado cumple 8 de 8 con el verificador del repositorio. Las tres herramientas traen 113 pruebas (13, 54 y 46) y la suite completa da 3007 passed (2894 más 113). Mutantes sobre las tres herramientas en una copia: 120 ejecutados, 118 muertos y 2 vivos que eran código muerto de `verificar_readme.py` (el prefijo `"http"` que otra condición ya cubría y un `rstrip("/")` que no cambiaba el resultado); se quitaron y se repitió la ronda de ese archivo: 41 de 41 muertos. La ronda completa no se repitió después del cambio.
+- **Prueba en frío medida**: FRIO_LINEA
+- **Límites conocidos**:
+  - La prueba en frío se corrió en un equipo con Python 3.14, sin Docker; no se probó en Windows (el código lo contempla y sus pruebas lo simulan) ni con la composición de Docker.
+  - Comprueba que el README sea coherente con el repositorio y que sus pasos funcionen, no que una persona nueva lo entienda: eso lo mide el diario de fricción con alguien que lo siga sin ayuda.
+  - README-2 y README-3 miran lo que el código y los comandos dicen, no si la explicación es correcta; README-8 ejecuta la suite completa y por eso tarda.
+
 ## Ensayo real de rate limit
 
 Envía N peticiones seguidas a Claude pidiendo una respuesta de una sola palabra, para intentar provocar un 429 real del proveedor. Registra la petición del primer 429, las esperas del backoff, las llamadas HTTP y el costo:

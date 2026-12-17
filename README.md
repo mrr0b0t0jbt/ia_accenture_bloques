@@ -42,9 +42,9 @@ cp .env.example .env             # Linux / macOS
 
 | Variable | Hace falta | Uso |
 |---|---|---|
-| `CLAUDE_API_KEY` | para consultar el modelo | API key de Anthropic |
-| `GEMINI_API_KEY` | para consultas reales y Gemini | Solo para `src/api_gemini.py` y `scripts/ejecutar_cadenas.py --proveedor gemini`; en el servicio web, los embeddings de la consulta |
-| `ENTORNO` | nunca (tiene valor por omisión) | Configuración, no un secreto: `desarrollo` (por omisión) o `produccion`. `GET /salud` la informa |
+| `CLAUDE_API_KEY` | para consultar el modelo | (secreto) API key de Anthropic |
+| `GEMINI_API_KEY` | para consultas reales y Gemini | (secreto) Solo para `src/api_gemini.py` y `scripts/ejecutar_cadenas.py --proveedor gemini`; en el servicio web, los embeddings de la consulta |
+| `ENTORNO` | nunca (tiene valor por omisión) | (configuración) No es un secreto: `desarrollo` (por omisión) o `produccion`. `GET /salud` la informa |
 
 El servicio web (`servicio/config.py`) lee estas variables cuando se piden, nunca al importar, y no pisa las que ya estén definidas en el entorno (`load_dotenv` con `override=False`). `GET /salud` responde `estado`, `entorno`, `modelo` y `embeddings`; los dos últimos valen `configurado` o `sin clave` y nunca muestran la clave.
 
@@ -63,6 +63,14 @@ Construye las dos imágenes (`asistente-vulnerabilidades/api:0.3` e `interfaz:0.
 - API y su documentación: http://127.0.0.1:8000/docs
 - Estado de la API: http://127.0.0.1:8000/salud
 - Interfaz web: http://127.0.0.1:8081
+
+Para arrancar solo la API, sin Docker, con el entorno de "Instalación para desarrollo" activo y desde la raíz del repositorio:
+
+```bash
+python -m uvicorn servicio.main:app --port 8000
+```
+
+Sin claves arranca igual y `/salud` dice `sin clave`. Se detiene con Ctrl+C.
 
 ### Consultas reales (opcional, con costo)
 
@@ -159,6 +167,26 @@ Las mitigaciones de inyección y de fuga de datos (Bloque 43, pasada B1) se veri
 
 La matriz de riesgos del servicio (Bloque 43, pasada B2) convierte esas defensas en un documento que se puede auditar. `riesgos.py` lista 9 riesgos con su puntaje inherente, la mitigación, la evidencia que se ejecuta, el estado (`verificada`, `parcial` o `aceptada`) y el riesgo que queda; con `--escribir` deja `docs/matriz_riesgos.md`, ordenado por ese riesgo residual. `python verificar_riesgos.py` (RIE-1 a RIE-6) comprueba la forma de la matriz, que el residual sea coherente con el estado, que cada evidencia se ejecute y dé lo declarado, que cada limitación del código tenga un riesgo que la cubra, que los riesgos altos que quedan tengan supervisión y que el registro corresponda a la matriz actual. No reemplaza a `docs/matriz_riesgos.json` (Bloque 32). Si cambia un riesgo hay que volver a escribir el registro: RIE-6 lo detecta por la huella.
 
+## Decisiones técnicas
+
+- **Claude para el modelo, Gemini solo para los embeddings.** El proyecto se construye sobre Claude; Gemini aporta los embeddings del índice y las comparaciones. El costo es que las consultas reales exigen las dos claves.
+- **Modelo y recuperación simulados para ejecutar de extremo a extremo.** Las pruebas y la ejecución con datos simulados no dependen de la red ni de claves. El costo es que sus resultados no miden la calidad del modelo real (ver las limitaciones).
+- **Sin claves, el servicio arranca pero no inventa una respuesta.** `/salud` dice `sin clave` y una pregunta válida falla a la vista (500 `error_interno`) en vez de contestar con otro modelo sin avisar.
+- **Un contrato en cada borde.** La entrada se valida con pydantic y los errores tienen siempre la misma forma (`codigo` y `mensaje`), sin repetir lo que envió quien consulta.
+- **Defensa en capas, no solo un prompt.** Un filtro revisa la pregunta, otro los fragmentos recuperados y otro la salida, y se descarta la respuesta que no se apoya en las fuentes. El costo está en las limitaciones: A-08, H-04 y H-05 siguen sin mitigar.
+- **Dos contenedores.** La interfaz solo llama a la API por el nombre del servicio y no tiene acceso al modelo ni a las claves.
+
+## Estructura del repositorio
+
+- `servicio/`: la API (rutas, contratos, errores, configuración).
+- `interfaz/`: la página web y su contenedor.
+- `src/`: la lógica del asistente (recuperación, modelo, defensas, fundamentación).
+- `scripts/`: las órdenes de línea de comandos del curso (varias llaman a APIs y exigen una bandera de confirmación).
+- `test/unit/`: las pruebas, sin red ni claves.
+- `docs/`: fichas, matrices, registros y guías; `docs/estructura.md` lista cada archivo.
+- `verificar_*.py`: comprobaciones ejecutables de cada entrega.
+- `compose.yaml` y `Dockerfile`: cómo se construye y se levanta.
+
 ## Más documentación
 
 - [docs/guia_por_bloques.md](docs/guia_por_bloques.md): el detalle de cada bloque, con comandos, cifras medidas y límites conocidos.
@@ -176,7 +204,7 @@ La matriz de riesgos del servicio (Bloque 43, pasada B2) convierte esas defensas
 - [docs/diagrama_arquitectura_servicio.png](docs/diagrama_arquitectura_servicio.png): el diagrama del servicio.
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
-## Límites conocidos de esta entrega
+## Limitaciones conocidas de esta entrega
 
 - La composición y la interfaz se midieron con Podman 5.8.9. Con Docker 29.10.1 se midieron la imagen de la API (Bloque 37) y, el 2026-12-07, la composición simulada del Bloque 40 (14 de 14 escenarios y 5 de 5 comprobaciones). Con Docker no se midió la composición con el índice real.
 - La interfaz es un cliente delgado para uso local: publica en 127.0.0.1, reenvía el cuerpo de la pregunta a la API sin limitar su tamaño y envía la pregunta por POST para que no quede en los registros de acceso.

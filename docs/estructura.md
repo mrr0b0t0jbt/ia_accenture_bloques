@@ -48,6 +48,9 @@ dobles_ataque.py           ModeloVulnerable (obedece órdenes, revela instruccio
 verificar_mitigaciones.py  corre la batería, las sondas H-01 a H-05 y tres comprobaciones de fuga (F-01 a F-03) contra el servicio simulado; marca PASA, LIMITE o FALLA; con --solo-salida apaga el filtro de la pregunta (Bloque 43)
 riesgos.py                 matriz de riesgos del servicio: 9 riesgos (R-01 a R-09) con probabilidad, impacto, mitigación, evidencia ejecutable, estado (verificada, parcial o aceptada), riesgo residual, límites y supervisión; con --escribir deja docs/matriz_riesgos.md (Bloque 43)
 verificar_riesgos.py       comprueba la matriz en seis pasos (RIE-1 a RIE-6): estructura, residual coherente, evidencia ejecutada, limitaciones cubiertas, supervisión de lo alto y registro vigente por huella (Bloque 43)
+verificar_readme.py        comprueba el README contra el repositorio en ocho reglas (README-1 a README-8): secciones, variables, comandos, rutas, puertos, secretos, versión de Python y que el comando de pruebas termine; ejecuta la suite completa; sale con 1 si algo falla (Bloque 44)
+contar_friccion.py         cuenta las fricciones de docs/diario_de_friccion.md por sección del README y con --readme comprueba que el README tenga esas secciones; también lo importa verificar_readme.py (Bloque 44)
+probar_en_frio.py          sigue el README sobre un clon limpio (FRIO-1 a FRIO-5): clona lo que está en git, instala, corre las pruebas, arranca la API sin claves y comprueba /salud y una pregunta inválida; necesita red y tarda minutos (Bloque 44)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
   __init__.py              deja src/ en sys.path para que el paquete importe la lógica del curso
@@ -197,6 +200,9 @@ test/
   unit/test_verificar_mitigaciones.py       pruebas de verificar_mitigaciones.py: pasa con las defensas y marca FALLA cuando se rompe una (25) (Bloque 43)
   unit/test_riesgos.py                      pruebas de riesgos.py: puntaje, categorías, orden, huella, registro y forma de la matriz (28) (Bloque 43)
   unit/test_verificar_riesgos.py            pruebas de verificar_riesgos.py: la matriz sana, cada regla con su defecto y cada tipo de evidencia (68) (Bloque 43)
+  unit/test_verificar_readme.py     pruebas de verificar_readme.py: cada regla README-1 a README-8 con su README bueno y su README roto, sobre un proyecto de mentira y sobre este repositorio (54) (Bloque 44)
+  unit/test_contar_friccion.py      pruebas de contar_friccion.py: secciones con y sin comentarios dentro de bloques de código, conteo, orden y --readme (13) (Bloque 44)
+  unit/test_probar_en_frio.py       pruebas de probar_en_frio.py con repositorios temporales de git y un servicio simulado, sin red (46) (Bloque 44)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
