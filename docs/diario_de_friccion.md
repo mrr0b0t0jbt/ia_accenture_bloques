@@ -16,3 +16,12 @@ Cada fila es un momento en que me detuve o tuve que adivinar. Todo se midió en 
 | 9 | El log pedía la clave de Gemini, pero nada dice qué modelo responde ni para qué se usa cada clave. | Por qué se eligieron esos modelos y para qué sirve cada clave. | Decisiones |
 | 10 | Con el puerto 8000 ocupado, uvicorn mostró Application startup complete y después address already in use, y terminó con código 3. | Qué hacer cuando el puerto está ocupado. | Problemas frecuentes |
 
+## Prueba del README propio, con Docker (2026-12-17)
+
+Proyecto seguido: este repositorio con su README actual, levantado con Docker en el equipo del autor. Las filas 11 a 13 las redactó Antares a partir de las salidas que pegó el autor; el autor debe corregirlas.
+
+| Nº | Qué pasó | Qué faltaba | Sección |
+|----|----------|-------------|---------|
+| 11 | Con la pila levantada, una pregunta válida a la interfaz dio 500 error_interno. El paso 4 de Cómo comprobar solo decía qué esperar de una pregunta inválida (422). | Qué ocurre con una pregunta válida si no hay índice o claves, y cómo saber si es normal. | Cómo comprobar |
+| 12 | Con compose.indice.yaml el índice quedó montado y el 500 siguió. El log decía attempt to write a readonly database: el contenedor corre como el uid 10001, el índice es del uid 1000 y Docker aceptó userns_mode keep-id sin aplicarlo. Con user 1000:1000 en un archivo aparte, la misma pregunta respondió con la fuente playbook_trafico_saliente.md. | El camino de consulta real con Docker (user con tu uid y gid, porque keep-id es solo de Podman) y el síntoma de permisos. | Configuración |
+| 13 | El log mostraba un FileNotFoundError que pedía ejecutar indexar_corpus.py cuando el índice ya existía, y al final un AttributeError de Chroma que ocultaba la causa real, varias líneas más arriba. Hicieron falta cuatro comandos de diagnóstico para llegar a ella. | Qué hacer si una pregunta válida da 500 con claves e índice: qué buscar en el log y cómo leerlo. | Problemas frecuentes |
