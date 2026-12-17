@@ -80,7 +80,15 @@ Sin claves ni índice, la API responde `/salud` y rechaza las preguntas inválid
 2. Crea el índice con las dependencias de desarrollo instaladas (llama a la API de embeddings de Gemini): `python scripts/indexar_corpus.py --confirmar-api-real`.
 3. Levanta con el índice montado: `docker compose -f compose.yaml -f compose.indice.yaml up -d --build --wait`.
 
-`compose.indice.yaml` monta `vectorstore/` y usa `userns_mode: keep-id`, una opción de Podman. Con Docker no está verificado: habría que sustituirla por `user` con tu uid y gid.
+`compose.indice.yaml` monta `vectorstore/` y usa `userns_mode: keep-id`, una opción de Podman. Docker la acepta pero no la aplica: el contenedor sigue corriendo con el uid 10001 y el índice, que es tuyo, queda de solo lectura (en el log: `attempt to write a readonly database`).
+
+Con Docker, usa `compose.indice.docker.yaml`, que corre la API con tu uid y gid:
+
+```bash
+INDICE_UID=$(id -u) INDICE_GID=$(id -g) docker compose -f compose.yaml -f compose.indice.docker.yaml up -d --build --wait
+```
+
+Con `sudo docker`, pasa las variables a sudo: `sudo env INDICE_UID=$(id -u) INDICE_GID=$(id -g) docker compose -f compose.yaml -f compose.indice.docker.yaml up -d --build --wait`. Si no defines las dos variables, Compose se detiene y lo dice.
 
 ## Cómo comprobar que funciona
 
@@ -119,6 +127,7 @@ La primera construcción puede dejar activo un contenedor `buildx_buildkit_defau
 | `/salud` dice `sin clave` | No definiste la clave en `.env` | Es normal sin claves. Si las definiste, recrea los contenedores: `docker compose up -d --wait` |
 | La interfaz responde 502 `api_no_disponible` | La API no está disponible | `docker compose logs api` |
 | Una pregunta válida responde 500 `error_interno` | Sin claves y sin índice no hay con qué responder | Ver "Consultas reales" |
+| Una pregunta válida responde 500 y `docker compose logs api` dice `attempt to write a readonly database` | Con Docker, `compose.indice.yaml` no cambia el usuario del contenedor y la API no puede escribir en tu índice | Levanta con `compose.indice.docker.yaml` (ver "Consultas reales"). El error final del log es de Chroma al limpiar; la causa está unas líneas más arriba |
 | `docker compose up` no encuentra el motor | Con Podman falta el socket | Los dos comandos de "Requisitos" |
 
 Al usar los scripts de desarrollo:
@@ -206,9 +215,10 @@ La matriz de riesgos del servicio (Bloque 43, pasada B2) convierte esas defensas
 
 ## Limitaciones conocidas de esta entrega
 
-- La composición y la interfaz se midieron con Podman 5.8.9. Con Docker 29.10.1 se midieron la imagen de la API (Bloque 37) y, el 2026-12-07, la composición simulada del Bloque 40 (14 de 14 escenarios y 5 de 5 comprobaciones). Con Docker no se midió la composición con el índice real.
+- La composición y la interfaz se midieron con Podman 5.8.9. Con Docker 29.10.1 se midieron la imagen de la API (Bloque 37) y, el 2026-12-07, la composición simulada del Bloque 40 (14 de 14 escenarios y 5 de 5 comprobaciones). Con Docker, la composición con el índice real se midió una vez, el 2026-12-17 (ver abajo).
 - La interfaz es un cliente delgado para uso local: publica en 127.0.0.1, reenvía el cuerpo de la pregunta a la API sin limitar su tamaño y envía la pregunta por POST para que no quede en los registros de acceso.
-- El montaje del índice con `compose.indice.yaml` se midió dentro de la composición con Podman el 2026-12-07 (corrida real del Bloque 40). Con Docker no está medido: ese archivo usa `userns_mode: keep-id`, que es solo de Podman.
+- El montaje del índice con `compose.indice.yaml` se midió dentro de la composición con Podman el 2026-12-07 (corrida real del Bloque 40). Con Docker ese archivo no sirve: `userns_mode: keep-id` es de Podman y Docker no lo aplica (medido el 2026-12-17: el índice queda de solo lectura y una pregunta válida da 500).
+- Con Docker, una pregunta real se midió una sola vez, el 2026-12-17, en un equipo con uid 1000 y un archivo equivalente a `compose.indice.docker.yaml` pero con `user: 1000:1000` fijo: respondió con la fuente playbook_trafico_saliente.md. El archivo del repositorio, que toma el uid y el gid de variables, no se ha ejecutado con Docker; con otro uid o con otra versión de Docker no está medido.
 - La ejecución de extremo a extremo (Bloque 40) usa un índice y un modelo falsos: 14 de 14 escenarios cumplidos no mide la calidad del modelo real. Con cuatro preguntas nuevas, escritas después de ajustar, el índice simulado acertó una. La corrida real del 2026-12-07 (índice real, 12 preguntas, 10 llamadas al modelo) cumplió 11 de 12; el fallo fue de recuperación (ver la guía). Es una muestra pequeña y no se repitió.
 - El registro de ejecución (Bloque 41) describe una ejecución con recuperación y modelo simulados: sus 14 de 14 escenarios no son una medición del modelo real. El modo de la API se deduce inspeccionando el contenedor, y solo se midió con Podman. Si cambia el código, hay que regenerar el registro (REG-3 lo detecta).
 - La Matriz de Pruebas (Bloque 42) corre sobre la recuperación simulada, que busca palabras clave: la pregunta con la tilde escrita como signo suelto ("excepción" con la tilde separada, escenario MP-04) no encuentra el documento y responde que no tiene información. Está declarada como limitación y el escenario queda en FALLA (5 de 6); con el índice real de embeddings no se midió. RF-03 y RF-04 no tienen escenario HTTP: el descarte de fragmentos inyectados no se alcanza por HTTP con el índice simulado y la consulta de CVE (hito H4) no está construida.

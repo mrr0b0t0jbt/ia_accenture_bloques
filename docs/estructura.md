@@ -27,6 +27,7 @@ buscar_secretos.py         comprueba que no hay secretos en los archivos, en .en
 requirements.txt          dependencias fijadas del proyecto: las instalan el Dockerfile de la raíz y el README (pip install -r requirements.txt)
 compose.yaml              composición de dos servicios: api (127.0.0.1:8000) e interfaz (127.0.0.1:8081), con healthcheck, depends_on y las claves tomadas del entorno con ${VAR:-} (Bloque 38)
 compose.indice.yaml       se suma a compose.yaml para consultas reales: monta ./vectorstore en la API (COMPOSE_FILE=compose.yaml:compose.indice.yaml) (Bloque 38)
+compose.indice.docker.yaml variante de compose.indice.yaml para Docker: monta ./vectorstore y corre la API con el uid y el gid de quien lo levanta (INDICE_UID e INDICE_GID), porque Docker no aplica keep-id (Bloque 44)
 verificar_stack.py        levanta la composición, la prueba por HTTP (STK-1 a STK-7) y la apaga siempre; con --con-modelo llama al modelo y cuesta; sale con 1 si algo falla (Bloque 38)
 verificar_entrega.py      comprueba la entrega completa en siete pasos (ENT-1 a ENT-7): composición, README, variables, archivos citados, puertos, revisión cruzada y secretos de la imagen; sale con 1 si algo falla (Bloque 38)
 verificar_defectos.py     introduce un defecto en una copia (sin .env ni vectorstore/) y dice si una prueba lo detecta; sale con 1 si no (Bloque 39)
