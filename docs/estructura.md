@@ -57,6 +57,8 @@ verificar_readme.py        comprueba el README contra el repositorio en ocho reg
 contar_friccion.py         cuenta las fricciones de docs/diario_de_friccion.md por sección del README y con --readme comprueba que el README tenga esas secciones; también lo importa verificar_readme.py (Bloque 44)
 ejemplos_api.py            los 7 ejemplos de la API (E-01 a E-07): solo la petición de cada uno; la respuesta la produce el servicio al generar docs/api.md (Bloque 45)
 generar_api_md.py          genera docs/api.md ejecutando cada ejemplo contra la aplicación simulada, sin claves ni .env; con --comprobar sale con 1 si el documento está desactualizado o ausente, si una operación no tiene ejemplo o si un ejemplo no tiene operación (Bloque 45)
+medir_guion.py             mide docs/defensa.md contra el proyecto en nueve reglas (GUION-1 a GUION-9): minutos, palabras por parte, identificadores, riesgos de mayor residual, cifras (ejecuta la suite), tecnologías, diapositivas, pasos de la demo y pendientes o secretos; sale con 1 si falla (Gate 3)
+ensayo_demo.py             ensaya los siete pasos de la demo con el servicio simulado (8000) y una copia sin claves (8081); mide el tiempo con el teclado y con --respaldo o --comprobar escribe o comprueba docs/demo_respaldo.md (Gate 3)
 probar_en_frio.py          sigue el README sobre un clon limpio (FRIO-1 a FRIO-5): clona lo que está en git, instala, corre las pruebas, arranca la API sin claves y comprueba /salud y una pregunta inválida; necesita red y tarda minutos (Bloque 44)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
@@ -211,6 +213,8 @@ test/
   unit/test_verificar_decisiones.py pruebas de verificar_decisiones.py: los documentos sanos, cada regla DEC con su defecto, las filas con una barra de más, las filas con dos orígenes y la regla DEC-7 con observaciones de ejemplo (40) (Bloque 45)
   unit/test_verificar_readme.py     pruebas de verificar_readme.py: cada regla README-1 a README-8 con su README bueno y su README roto, sobre un proyecto de mentira y sobre este repositorio (54) (Bloque 44)
   unit/test_contar_friccion.py      pruebas de contar_friccion.py: secciones con y sin comentarios dentro de bloques de código, conteo, orden y --readme (13) (Bloque 44)
+  unit/test_medir_guion.py          pruebas de medir_guion.py: cada regla GUION con su defecto, los bordes (130 palabras, 8 diapositivas), la tecnología por palabra completa y los archivos ocultos (Gate 3)
+  unit/test_ensayo_demo.py          pruebas de ensayo_demo.py sin red ni procesos: pasos, tiempo, respaldo, entorno sin claves y main con servidores falsos (Gate 3)
   unit/test_probar_en_frio.py       pruebas de probar_en_frio.py con repositorios temporales de git y un servicio simulado, sin red (46) (Bloque 44)
   unit/test_generar_api_md.py       pruebas de generar_api_md.py: curl, reglas del contrato, --comprobar con un documento viejo, nuevo, editado a mano o ausente, operaciones sin ejemplo y un documento que no depende de las claves ni del .env (24) (Bloque 45)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
@@ -286,6 +290,8 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   api.md                  referencia de la API generada por generar_api_md.py: contrato, reglas y 7 ejemplos con la respuesta real del servicio simulado; no se edita a mano (Bloque 45)
   decisiones.md           las siete decisiones de arquitectura (D-01 a D-07), cada una con su estado, contexto, decisión, alternativas descartadas y costo (Bloque 45)
   limitaciones.md         las cinco limitaciones (LIM-01 a LIM-05) con su origen en el código, su riesgo, su efecto y lo que se decidió (Bloque 45)
+  defensa.md              guion de la defensa del Gate 3: cinco partes de ocho minutos y la tabla de diapositivas; lo mide medir_guion.py
+  demo_respaldo.md        respaldo de la demo generado por ensayo_demo.py --respaldo: lo que dice, la petición y la respuesta de cada uno de los siete pasos, con una huella
   prueba_transferencia.md registro de la prueba de transferencia generado por registrar_transferencia.py --escribir: las cinco tareas de la sesión, pasadas y observaciones; hoy sin pasadas, pendiente de una persona real (Bloque 45)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)

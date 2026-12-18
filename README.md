@@ -186,6 +186,8 @@ Las mitigaciones de inyección y de fuga de datos (Bloque 43, pasada B1) se veri
 
 La matriz de riesgos del servicio (Bloque 43, pasada B2) convierte esas defensas en un documento que se puede auditar. `riesgos.py` lista 9 riesgos con su puntaje inherente, la mitigación, la evidencia que se ejecuta, el estado (`verificada`, `parcial` o `aceptada`) y el riesgo que queda; con `--escribir` deja `docs/matriz_riesgos.md`, ordenado por ese riesgo residual. `python verificar_riesgos.py` (RIE-1 a RIE-6) comprueba la forma de la matriz, que el residual sea coherente con el estado, que cada evidencia se ejecute y dé lo declarado, que cada limitación del código tenga un riesgo que la cubra, que los riesgos altos que quedan tengan supervisión y que el registro corresponda a la matriz actual. No reemplaza a `docs/matriz_riesgos.json` (Bloque 32). Si cambia un riesgo hay que volver a escribir el registro: RIE-6 lo detecta por la huella.
 
+La defensa del Gate 3 (clase 35) tiene tres piezas que se comprueban solas. `docs/defensa.md` es el guion de ocho minutos, con sus cinco partes y la tabla de diapositivas; `PYTHONPATH=src:. python medir_guion.py` lo mide contra el proyecto en nueve reglas (GUION-1 a GUION-9: tiempo, palabras por parte, identificadores que existen, riesgos de mayor residual, cifras, tecnologías, diapositivas, pasos de la demo y pendientes o secretos) y ejecuta la suite para comprobar la cifra de pruebas. `PYTHONPATH=src:. python ensayo_demo.py` ensaya los siete pasos de la demostración sin Docker ni claves (el servicio simulado en el puerto 8000 y una copia sin claves en el 8081, que deben estar libres), mide el tiempo con el teclado incluido y, con `--respaldo` o `--comprobar`, escribe o comprueba `docs/demo_respaldo.md`, la página que se enseña si la demo falla en vivo.
+
 ## Decisiones técnicas
 
 El detalle de cada una, con las alternativas descartadas y lo que cuesta, está en [docs/decisiones.md](docs/decisiones.md).
@@ -225,6 +227,8 @@ El detalle de cada una, con las alternativas descartadas y lo que cuesta, está 
 - [docs/registro_alucinaciones.md](docs/registro_alucinaciones.md): el registro de las alucinaciones provocadas (2026-12-09): 3 de 5 detectadas y contenidas, con las dos que escapan y su decisión.
 - [docs/api.md](docs/api.md): la referencia de la API (`GET /salud` y `POST /consultas`), generada ejecutando 7 ejemplos contra el servicio simulado (Bloque 45): `python generar_api_md.py --comprobar` avisa si quedó desactualizada.
 - [docs/prueba_transferencia.md](docs/prueba_transferencia.md): el registro de la prueba de transferencia (Bloque 45): una persona que no conoce el proyecto lo pone en marcha con solo este README y `docs/api.md`. La prueba con una persona real está pendiente, y `PYTHONPATH=src:. python verificar_transferencia.py` falla TRA-2 a propósito hasta que se haga.
+- [docs/defensa.md](docs/defensa.md): el guion de la defensa del Gate 3 (ocho minutos, cinco partes y diapositivas), medido por `medir_guion.py`.
+- [docs/demo_respaldo.md](docs/demo_respaldo.md): lo que devolvió cada paso de la demo la última vez que se ensayó, para enseñarlo si algo falla en vivo; `python ensayo_demo.py --comprobar` falla si está desactualizado.
 - [docs/diagrama_arquitectura_servicio.png](docs/diagrama_arquitectura_servicio.png): el diagrama del servicio.
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
