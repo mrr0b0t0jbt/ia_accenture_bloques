@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import riesgos
+import transferencia
 import verificar_decisiones as v
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -89,8 +90,10 @@ def test_una_fila_con_una_barra_de_mas_no_se_lee(tmp_path, monkeypatch):
     assert list(v.leer_limitaciones()) == ["LIM-01"]
 
 
-def test_el_codigo_declara_exactamente_las_cuatro_limitaciones():
-    assert v.declaradas() == ORIGENES_REALES
+def test_el_codigo_declara_las_cuatro_limitaciones_y_lo_que_halle_la_prueba():
+    extra = v.declaradas() - ORIGENES_REALES
+    assert ORIGENES_REALES <= v.declaradas()
+    assert all(origen.startswith("transferencia:") for origen in extra)
 
 
 def test_los_documentos_reales_pasan_las_reglas_que_no_miran_el_readme():
@@ -101,6 +104,7 @@ def test_los_documentos_reales_pasan_las_reglas_que_no_miran_el_readme():
         v.costos_reales(decisiones),
         v.limitaciones_completas(filas),
         v.limitaciones_utiles(filas),
+        v.transferencia_registrada(filas),
     ):
         assert ok, evidencia
 
@@ -272,10 +276,11 @@ def test_una_limitacion_que_el_readme_dejo_de_listar_se_nombra(readme_sano):
     assert "el README no menciona LIM-04" in evidencia
 
 
-def test_main_con_todo_sano_imprime_seis_de_seis_y_sale_con_cero(readme_sano, capsys):
+def test_main_con_todo_sano_imprime_siete_de_siete_y_sale_con_cero(readme_sano, capsys):
     assert v.main() == 0
     salida = capsys.readouterr().out
-    assert "6 de 6 comprobaciones cumplidas" in salida
+    assert "7 de 7 comprobaciones cumplidas" in salida
+    assert "PASA  DEC-7" in salida
     assert "FALLA" not in salida
 
 
@@ -285,4 +290,75 @@ def test_main_con_un_readme_incompleto_sale_con_uno_y_nombra_la_regla(readme_san
     salida = capsys.readouterr().out
     assert "FALLA DEC-3" in salida and "FALLA DEC-6" in salida
     assert "PASA  DEC-1" in salida
-    assert "4 de 6 comprobaciones cumplidas" in salida
+    assert "5 de 7 comprobaciones cumplidas" in salida
+
+
+# --- DEC-7: lo que halla la prueba de transferencia (datos de ejemplo, no una prueba real) ---
+
+
+def observacion(**cambios):
+    base = {
+        "id": "T-05", "pasada": 1, "momento": "hacer preguntas", "que_paso": "ejemplo",
+        "pregunto": False, "causa": "producto", "arreglo": "ejemplo", "ref": "LIM-01",
+        "estado": "declarada",
+    }
+    base.update(cambios)
+    return base
+
+
+def test_una_observacion_del_producto_se_declara_como_origen(monkeypatch):
+    monkeypatch.setattr(transferencia, "OBSERVACIONES", [observacion(), observacion(id="T-06", causa="documentacion")])
+    assert "transferencia:T-05" in v.declaradas()
+    assert "transferencia:T-06" not in v.declaradas()
+
+
+def test_sin_observaciones_la_regla_de_transferencia_pasa(monkeypatch):
+    monkeypatch.setattr(transferencia, "OBSERVACIONES", [])
+    ok, evidencia = v.transferencia_registrada(v.leer_limitaciones())
+    assert ok, evidencia
+
+
+def test_una_observacion_del_producto_cuya_limitacion_no_existe_se_nombra(monkeypatch):
+    monkeypatch.setattr(transferencia, "OBSERVACIONES", [observacion(ref="LIM-42")])
+    ok, evidencia = v.transferencia_registrada(v.leer_limitaciones())
+    assert not ok
+    assert "T-05: LIM-42 no existe" in evidencia
+
+
+def test_una_observacion_sin_ref_se_nombra(monkeypatch):
+    sin_ref = observacion()
+    sin_ref.pop("ref")
+    monkeypatch.setattr(transferencia, "OBSERVACIONES", [sin_ref])
+    ok, evidencia = v.transferencia_registrada(v.leer_limitaciones())
+    assert not ok
+    assert "T-05: None no existe" in evidencia
+
+
+def test_una_limitacion_que_no_cita_la_observacion_se_nombra(monkeypatch):
+    monkeypatch.setattr(transferencia, "OBSERVACIONES", [observacion()])
+    ok, evidencia = v.transferencia_registrada(v.leer_limitaciones())
+    assert not ok
+    assert "LIM-01 no cita T-05" in evidencia
+
+
+def test_una_limitacion_que_cita_la_observacion_pasa(monkeypatch):
+    monkeypatch.setattr(transferencia, "OBSERVACIONES", [observacion()])
+    filas = v.leer_limitaciones()
+    filas["LIM-01"]["origen"] += ", transferencia:T-05"
+    ok, evidencia = v.transferencia_registrada(filas)
+    assert ok, evidencia
+
+
+def test_una_observacion_del_producto_sin_fila_registrada_rompe_dec_4(monkeypatch):
+    monkeypatch.setattr(transferencia, "OBSERVACIONES", [observacion()])
+    ok, evidencia = v.limitaciones_completas(v.leer_limitaciones())
+    assert not ok
+    assert "transferencia:T-05 se declara y no esta registrada" in evidencia
+
+
+def test_una_observacion_que_no_es_del_producto_no_necesita_limitacion(monkeypatch):
+    sin_ref = observacion(causa="documentacion", id="T-01")
+    sin_ref.pop("ref")
+    monkeypatch.setattr(transferencia, "OBSERVACIONES", [sin_ref])
+    ok, evidencia = v.transferencia_registrada(v.leer_limitaciones())
+    assert ok, evidencia

@@ -2,11 +2,11 @@
 
 Uso (desde la raiz del repositorio):
     PYTHONPATH=src:. python verificar_decisiones.py
-Seis reglas: DEC-1 cada decision tiene sus cinco campos, DEC-2 las alternativas y el costo dicen algo, DEC-3 el README
+Siete reglas: DEC-1 cada decision tiene sus cinco campos, DEC-2 las alternativas y el costo dicen algo, DEC-3 el README
 cita cada decision vigente y enlaza los dos documentos, DEC-4 cada limitacion que el codigo declara esta registrada (y
 al reves), DEC-5 cada limitacion dice su efecto y lo que se decidio y apunta a un riesgo parcial o aceptado que la lista
-entre sus limites, y DEC-6 el README menciona cada limitacion. Sin red ni claves. Termina con codigo 1 si falla alguna.
-La regla DEC-7 (lo que halla la prueba de transferencia esta registrado) se agrega con esa prueba.
+entre sus limites, y DEC-6 el README menciona cada limitacion y DEC-7 cada observacion de la prueba de transferencia cuya causa es el producto
+tiene su fila en docs/limitaciones.md. Sin red ni claves. Termina con codigo 1 si falla alguna.
 """
 import re
 import sys
@@ -14,6 +14,7 @@ import textwrap
 from pathlib import Path
 
 import riesgos
+import transferencia
 from alucinaciones import SONDAS
 from ataques import ATAQUES
 from ejecutar_matriz import cargar
@@ -74,6 +75,8 @@ def declaradas():
     origenes |= {f"alucinaciones:{s['id']}" for s in SONDAS if "decision" in s}
     origenes |= {f"matriz_pruebas:{e['id']}" for e in cargar("matriz_pruebas")
                  if e.get("hallazgo", {}).get("clasificacion") == "limitacion"}
+    origenes |= {f"transferencia:{o['id']}" for o in transferencia.OBSERVACIONES
+                 if o["causa"] == "producto"}
     return origenes
 
 
@@ -165,6 +168,21 @@ def readme_limitaciones(filas):
     return True, f"el README menciona las {len(filas)} limitaciones"
 
 
+def transferencia_registrada(filas):
+    malos = []
+    for o in transferencia.OBSERVACIONES:
+        if o["causa"] != "producto":
+            continue
+        fila = filas.get(o.get("ref"))
+        if fila is None:
+            malos.append(f"{o['id']}: {o.get('ref')} no existe")
+        elif f"transferencia:{o['id']}" not in fila["origen"]:
+            malos.append(f"{o['ref']} no cita {o['id']}")
+    if malos:
+        return False, "; ".join(malos)
+    return True, "lo que hallo la prueba esta en limitaciones.md"
+
+
 def main():
     decisiones = leer_decisiones()
     filas = leer_limitaciones()
@@ -175,6 +193,7 @@ def main():
         ("DEC-4", "limitaciones", limitaciones_completas(filas)),
         ("DEC-5", "limitaciones utiles", limitaciones_utiles(filas)),
         ("DEC-6", "README las lista", readme_limitaciones(filas)),
+        ("DEC-7", "transferencia", transferencia_registrada(filas)),
     ]
     cumplidas = 0
     for id_, nombre, (ok, evidencia) in comprobaciones:
