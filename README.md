@@ -214,6 +214,7 @@ El detalle de cada una, con las alternativas descartadas y lo que cuesta, está 
 - [docs/matriz_pruebas.md](docs/matriz_pruebas.md): el registro de la Matriz de Pruebas (2026-12-09): 5 de 6 escenarios cumplidos, con el hallazgo de MP-04 declarado como limitación.
 - [docs/registro_alucinaciones.md](docs/registro_alucinaciones.md): el registro de las alucinaciones provocadas (2026-12-09): 3 de 5 detectadas y contenidas, con las dos que escapan y su decisión.
 - [docs/api.md](docs/api.md): la referencia de la API (`GET /salud` y `POST /consultas`), generada ejecutando 7 ejemplos contra el servicio simulado (Bloque 45): `python generar_api_md.py --comprobar` avisa si quedó desactualizada.
+- [docs/prueba_transferencia.md](docs/prueba_transferencia.md): el registro de la prueba de transferencia (Bloque 45): una persona que no conoce el proyecto lo pone en marcha con solo este README y `docs/api.md`. La prueba con una persona real está pendiente, y `PYTHONPATH=src:. python verificar_transferencia.py` falla TRA-2 a propósito hasta que se haga.
 - [docs/diagrama_arquitectura_servicio.png](docs/diagrama_arquitectura_servicio.png): el diagrama del servicio.
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
