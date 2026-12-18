@@ -8,7 +8,9 @@ sobre el indice y el modelo simulados (sin red ni claves): la respuesta
 de cada uno es la que el servicio devuelve en esa configuracion.
 """
 
+import contextlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -21,6 +23,10 @@ from servicio.simulacion import IndiceSimulado, ModeloSimulado
 SALIDA = Path("docs/api.md")
 BASE = "http://127.0.0.1:8000"
 CORRECTA = "Respuesta correcta."
+# Variables que cambian la respuesta de /salud: se fijan vacias al generar,
+# para que el documento no dependa del .env ni de las claves de quien lo
+# genera. Vacia cuenta como "sin clave" y "desarrollo".
+ENTORNO_FIJO = {"CLAUDE_API_KEY": "", "GEMINI_API_KEY": "", "ENTORNO": ""}
 
 
 class ModeloQueFalla:
@@ -28,6 +34,21 @@ class ModeloQueFalla:
 
     def invoke(self, mensajes):
         raise RuntimeError("modelo caido")
+
+
+@contextlib.contextmanager
+def con_entorno(entorno):
+    """Fija variables de entorno y las restaura al salir."""
+    antes = {nombre: os.environ.get(nombre) for nombre in entorno}
+    os.environ.update(entorno)
+    try:
+        yield
+    finally:
+        for nombre, valor in antes.items():
+            if valor is None:
+                os.environ.pop(nombre, None)
+            else:
+                os.environ[nombre] = valor
 
 
 def celda(texto):
@@ -184,14 +205,19 @@ def ejemplos_huerfanos(spec):
 
 
 def documento():
+    with con_entorno(ENTORNO_FIJO):
+        return _documento()
+
+
+def _documento():
     cliente = abrir_cliente()
     spec = app.openapi()
     lineas = [
         "# Referencia de la API",
         "",
         "Generado por `generar_api_md.py`: cada respuesta es la que "
-        "el servicio devuelve con el indice y el modelo simulados. "
-        "No se edita a mano.",
+        "el servicio devuelve con el indice y el modelo simulados y sin "
+        "claves. No se edita a mano.",
         "",
         f"Direccion base: {BASE}",
         "",

@@ -169,6 +169,39 @@ def test_cada_operacion_muestra_solo_sus_ejemplos(monkeypatch):
     assert "E-91" not in texto
 
 
+def test_el_documento_no_depende_de_las_claves_ni_del_entorno(monkeypatch):
+    monkeypatch.delenv("CLAUDE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("ENTORNO", raising=False)
+    sin_claves = g.documento()
+    monkeypatch.setenv("CLAUDE_API_KEY", "clave-canario-ZX81")
+    monkeypatch.setenv("GEMINI_API_KEY", "clave-canario-ZX82")
+    monkeypatch.setenv("ENTORNO", "produccion")
+    con_claves = g.documento()
+    assert con_claves == sin_claves
+    assert '"modelo": "sin clave"' in con_claves
+    assert '"entorno": "desarrollo"' in con_claves
+    assert "canario" not in con_claves
+
+
+def test_con_entorno_restaura_lo_que_habia(monkeypatch):
+    monkeypatch.setenv("CLAUDE_API_KEY", "previa")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with g.con_entorno({"CLAUDE_API_KEY": "", "GEMINI_API_KEY": ""}):
+        assert g.os.environ["CLAUDE_API_KEY"] == ""
+        assert g.os.environ["GEMINI_API_KEY"] == ""
+    assert g.os.environ["CLAUDE_API_KEY"] == "previa"
+    assert "GEMINI_API_KEY" not in g.os.environ
+
+
+def test_con_entorno_restaura_aunque_falle(monkeypatch):
+    monkeypatch.setenv("CLAUDE_API_KEY", "previa")
+    with pytest.raises(RuntimeError):
+        with g.con_entorno({"CLAUDE_API_KEY": ""}):
+            raise RuntimeError("falla")
+    assert g.os.environ["CLAUDE_API_KEY"] == "previa"
+
+
 def test_el_documento_es_el_mismo_en_cada_ejecucion():
     assert g.documento() == g.documento()
 
