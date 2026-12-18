@@ -22,6 +22,8 @@ PODMAN_SVC=$!
 export DOCKER_HOST=unix:///tmp/podman-compose.sock
 ```
 
+Si lanzas cada comando por separado (sin una misma sesión de shell), no podrás capturar `$!`: busca el pid con `pgrep -af 'podman system service'`. Puede mostrar más de una línea (el shell que lo lanzó y el proceso real): el que hay que cerrar es el de la línea que empieza por `podman system service`.
+
 Ese servicio se apaga solo tras 10 minutos sin actividad (`--time=600`) y, cuando caduca, `docker compose` ya no encuentra el motor: si pasa ese tiempo entre `up` y `down`, vuelve a ejecutar los dos comandos. Al terminar, "Cómo detener" explica cómo cerrarlo.
 
 Para desarrollo y verificadores (opcional):
@@ -33,7 +35,7 @@ Para desarrollo y verificadores (opcional):
 
 ## Configuración
 
-Copia la plantilla .env.example (`.env` está en `.gitignore`, nunca lo subas al repositorio). Para solo levantar el servicio puedes dejar las claves vacías; completa las que correspondan solo si vas a consultar el modelo:
+Copia la plantilla .env.example (`.env` está en `.gitignore`, nunca lo subas al repositorio). Para solo levantar el servicio puedes dejar las claves vacías, e incluso no crear el `.env`: sin él, `docker compose up` levanta igual y `/salud` responde 200 (medido dos veces, con y sin la composición simulada). Completa las claves que correspondan solo si vas a consultar el modelo:
 
 ```bash
 cp .env.example .env             # Linux / macOS
@@ -63,6 +65,14 @@ Construye las dos imágenes (`asistente-vulnerabilidades/api:0.3` e `interfaz:0.
 - API y su documentación: http://127.0.0.1:8000/docs
 - Estado de la API: http://127.0.0.1:8000/salud
 - Interfaz web: http://127.0.0.1:8081
+
+Sin claves, esta composición solo responde `/salud` y las preguntas inválidas: una pregunta válida da 500 `error_interno`. Para poder hacer preguntas válidas sin claves, levanta la composición simulada:
+
+```bash
+COMPOSE_FILE=compose.yaml:compose.simulado.yaml docker compose up -d --build --wait
+```
+
+Usa un índice y un modelo falsos (`servicio/simulacion.py`). El índice simulado no es el corpus: solo conoce cuatro documentos (politica_parcheo.md, aviso_cve_2099_10002.md, escalamiento.md y excepciones.md), elige por palabras clave y el modelo cita el primer fragmento que recibe. Las respuestas sirven para ver el formato y los estados; para juzgar su contenido, contrástalas con esos cuatro textos. El corpus real, con 10 documentos, está en `JSON/corpus_miniapp.json` y solo se usa con el índice real (ver "Consultas reales").
 
 Para arrancar solo la API, sin Docker, con el entorno de "Instalación para desarrollo" activo y desde la raíz del repositorio:
 
@@ -95,7 +105,7 @@ Con `sudo docker`, pasa las variables a sudo: `sudo env INDICE_UID=$(id -u) INDI
 1. `docker compose ps` debe mostrar `api` e `interfaz` sanos. Con Docker la columna STATUS dice `(healthy)`; con Podman no la muestra, y el estado se ve en el campo `Health` de `docker compose ps --format json`.
 2. `curl http://127.0.0.1:8000/salud` debe responder, sin claves: `{"estado":"ok","entorno":"desarrollo","modelo":"sin clave","embeddings":"sin clave"}`.
 3. `curl http://127.0.0.1:8081/salud` debe responder `{"estado":"ok","api":"http://api:8000"}`: la interfaz llama a la API por el nombre del servicio.
-4. Una pregunta inválida debe llegar a la API a través de la interfaz y volver con su error: `curl -s -X POST -H 'Content-Type: application/json' -d '{"pregunta":"a"}' http://127.0.0.1:8081/preguntar` responde `entrada_invalida` (HTTP 422). En el navegador, http://127.0.0.1:8081 muestra una caja de texto y un botón.
+4. Una pregunta inválida debe llegar a la API a través de la interfaz y volver con su error (la interfaz expone `/preguntar` y lo reenvía a `/consultas` de la API, que es la ruta que documenta `docs/api.md`): `curl -s -X POST -H 'Content-Type: application/json' -d '{"pregunta":"a"}' http://127.0.0.1:8081/preguntar` responde `entrada_invalida` (HTTP 422). En el navegador, http://127.0.0.1:8081 muestra una caja de texto y un botón.
 5. Opcional, con las dependencias de desarrollo (ver "Instalación para desarrollo"): `python verificar_stack.py` levanta la composición, la prueba por HTTP y la apaga siempre. Debe terminar con `7 de 7 comprobaciones cumplidas`. Sin claves omite V-01 y V-04, que necesitan el modelo, y lo dice en pantalla. `python verificar_stack.py --con-modelo` los incluye, llama al modelo y cuesta. Con Podman, define `DOCKER_HOST` como arriba. Este paso apaga al terminar la composición que dejaron los pasos 1 a 4, así que después de él esos pasos ya no se cumplen hasta que ejecutes `docker compose up -d --build --wait` otra vez. El paso 6 no la necesita: las imágenes sobreviven al apagado.
 6. Opcional: `python verificar_dockerfile.py` y `python verificar_dockerfile.py interfaz/Dockerfile` (7 de 7 cada uno, sin motor) y `python buscar_secretos.py asistente-vulnerabilidades/api:0.3` (5 de 5: con Podman, antepón `DOCKER_BIN=podman`; sin la imagen, SEC-5 se omite y el resumen lo dice).
 
@@ -126,7 +136,7 @@ La primera construcción puede dejar activo un contenedor `buildx_buildkit_defau
 | `port is already allocated` o `address already in use` | Otro programa usa el 8000 o el 8081 | Detén ese programa o cambia el número de la izquierda en `ports` de `compose.yaml`; si lo cambias, actualiza también `API` e `INTERFAZ` al inicio de `verificar_stack.py` y este README. Si el error salió a mitad del arranque, la API queda arriba y la interfaz sin iniciar: ejecuta `docker compose down` antes de volver a subir |
 | `/salud` dice `sin clave` | No definiste la clave en `.env` | Es normal sin claves. Si las definiste, recrea los contenedores: `docker compose up -d --wait` |
 | La interfaz responde 502 `api_no_disponible` | La API no está disponible | `docker compose logs api` |
-| Una pregunta válida responde 500 `error_interno` | Sin claves y sin índice no hay con qué responder | Ver "Consultas reales" |
+| Una pregunta válida responde 500 `error_interno` | Sin claves y sin índice no hay con qué responder | La causa está en `docker compose logs api` (sin claves: `Falta GEMINI_API_KEY en .env.`). Para preguntar sin claves, usa la composición simulada (ver "Cómo arrancar"); para consultas reales, "Consultas reales" |
 | Una pregunta válida responde 500 y `docker compose logs api` dice `attempt to write a readonly database` | Con Docker, `compose.indice.yaml` no cambia el usuario del contenedor y la API no puede escribir en tu índice | Levanta con `compose.indice.docker.yaml` (ver "Consultas reales"). El error final del log es de Chroma al limpiar; la causa está unas líneas más arriba |
 | `docker compose up` no encuentra el motor | Con Podman falta el socket | Los dos comandos de "Requisitos" |
 
