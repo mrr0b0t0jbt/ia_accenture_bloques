@@ -285,7 +285,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   matriz_riesgos.md       matriz de riesgos del servicio generada por riesgos.py --escribir, con la huella de la matriz (Bloque 43; no es docs/matriz_riesgos.json)
   api.md                  referencia de la API generada por generar_api_md.py: contrato, reglas y 7 ejemplos con la respuesta real del servicio simulado; no se edita a mano (Bloque 45)
   decisiones.md           las siete decisiones de arquitectura (D-01 a D-07), cada una con su estado, contexto, decisión, alternativas descartadas y costo (Bloque 45)
-  limitaciones.md         las cuatro limitaciones (LIM-01 a LIM-04) con su origen en el código, su riesgo, su efecto y lo que se decidió (Bloque 45)
+  limitaciones.md         las cinco limitaciones (LIM-01 a LIM-05) con su origen en el código, su riesgo, su efecto y lo que se decidió (Bloque 45)
   prueba_transferencia.md registro de la prueba de transferencia generado por registrar_transferencia.py --escribir: las cinco tareas de la sesión, pasadas y observaciones; hoy sin pasadas, pendiente de una persona real (Bloque 45)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)

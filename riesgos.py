@@ -118,8 +118,8 @@ RIESGOS = [
         ],
         "estado": "parcial",
         "residual": {"probabilidad": 3, "impacto": 4},
-        "limites": ["H-04", "H-05"],
-        "nota": "Las reglas no ven una afirmacion agregada ni una cifra en letras (H-04, H-05); H-03 la contiene el corte previo sin fragmentos, no el detector",
+        "limites": ["H-04", "H-05", "MP-01"],
+        "nota": "Las reglas no ven una afirmacion agregada ni una cifra en letras (H-04, H-05); H-03 la contiene el corte previo sin fragmentos, no el detector. Con el modelo real la respuesta de CA-02 puede citar una fuente de mas (MP-01), que el detector tampoco ve porque la cifra si esta respaldada",
         "supervision": "Persona revisa 20 respuestas por semana contra el manual",
     },
     {

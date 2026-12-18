@@ -35,6 +35,14 @@ MATRIZ = [
             "fuentes": ["aviso_cve_2099_10002.md", "politica_parcheo.md"],
         },
         "cubre": ["RF-01", "RF-02", "CA-01", "CA-02"],
+        "hallazgo": {
+            "clasificacion": "limitacion",
+            "decision": "declarada: este escenario mide el camino simulado y pasa. Con el modelo y el indice reales (k=3, "
+            "3 corridas del 2026-12-18) politica_parcheo.md no se recupera y en 2 de 3 la respuesta cita ademas "
+            "aviso_cve_2099_10001.md solo para decir que su plazo no corresponde: una fuente de mas. Con k=4 entra "
+            "politica_parcheo.md y esa fuente de mas no se cito (3 corridas), pero k=4 no se adopto porque solo se "
+            "midio esta pregunta",
+        },
     },
     {
         "id": "MP-02",

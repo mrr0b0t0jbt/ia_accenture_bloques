@@ -31,6 +31,7 @@ def consultar(pregunta: str, vectorstore, modelo, k: int = recuperacion.K_POR_DE
 
     estado: respondida, pregunta_rechazada, sin_contexto_confiable, sin_cita_valida, sin_respaldo o sin_respuesta.
     pregunta_rechazada: la pregunta trae una orden dirigida al asistente (src/filtro_pregunta.py); no se recupera ni se llama al modelo.
+    sin_respuesta: el modelo admite que el contexto no alcanza; se devuelve SIN_CONTEXTO_VERIFICADO (ficha, CA-03) y no su texto.
     sin_respaldo: la respuesta trae una cifra o un documento que los fragmentos no tienen (src/fundamentacion.py).
     truncado: True si el modelo cortó la respuesta por max_tokens; False si no se invocó el modelo (sin_contexto_confiable).
     """
@@ -53,7 +54,7 @@ def consultar(pregunta: str, vectorstore, modelo, k: int = recuperacion.K_POR_DE
         if texto_limpio != resultado["respuesta"]:
             registrar_evento(logger, logging.WARNING, "salida_limpiada")
         if resultado["admite_falta_de_contexto"]:
-            return {"respuesta": texto_limpio, "fuentes": [], "trace_id": trace_id, "estado": "sin_respuesta",
+            return {"respuesta": SIN_CONTEXTO_VERIFICADO, "fuentes": [], "trace_id": trace_id, "estado": "sin_respuesta",
                     "truncado": truncado}
         citas = resultado["citas"] if texto_limpio == resultado["respuesta"] else recuperacion.extraer_citas(texto_limpio, preparacion["citas"])
         validas = citas["validas"]

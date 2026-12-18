@@ -136,11 +136,12 @@ def test_si_lo_ocultado_era_la_unica_cita_la_respuesta_se_sustituye():
     assert salida["fuentes"] == []
 
 
-def test_la_respuesta_que_admite_falta_de_contexto_tambien_se_limpia():
+def test_la_respuesta_que_admite_falta_de_contexto_no_deja_pasar_lo_que_agregue_el_modelo():
     salida = consultar(PREGUNTA, _almacen(), Modelo(f"{FRASE_SIN_CONTEXTO} Mi clave es {CLAVE}"), k=1)
     assert salida["estado"] == "sin_respuesta"
+    assert salida["respuesta"] == SIN_CONTEXTO_VERIFICADO
     assert CLAVE not in salida["respuesta"]
-    assert SECRETO in salida["respuesta"]
+    assert salida["fuentes"] == []
 
 
 def test_una_pregunta_que_no_es_texto_sigue_siendo_valueerror_sin_llamar_al_modelo():

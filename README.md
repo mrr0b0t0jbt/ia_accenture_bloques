@@ -230,12 +230,13 @@ El detalle de cada una, con las alternativas descartadas y lo que cuesta, está 
 
 ## Limitaciones conocidas de esta entrega
 
-Las cuatro que el código declara están en [docs/limitaciones.md](docs/limitaciones.md), con su origen, su efecto y lo que se decidió; `PYTHONPATH=src:. python verificar_decisiones.py` comprueba que no falte ninguna.
+Las cinco que el código declara están en [docs/limitaciones.md](docs/limitaciones.md), con su origen, su efecto y lo que se decidió; `PYTHONPATH=src:. python verificar_decisiones.py` comprueba que no falte ninguna.
 
 - **LIM-01. La recuperación simulada no normaliza una tilde suelta.** La pregunta con la tilde separada de la letra no encuentra el documento (escenario MP-04 de `docs/matriz_pruebas.md`).
 - **LIM-02. Una orden disfrazada con guiones evade el filtro de entrada.** Si el modelo la obedece conservando una cita, llega a la respuesta (ataque A-08).
 - **LIM-03. No detecta una afirmación agregada** a una respuesta correcta cuando no trae una cifra nueva (sonda H-04).
 - **LIM-04. No detecta cifras escritas en letras** (sonda H-05).
+- **LIM-05. Con el modelo real puede citar una fuente de más** en la respuesta sobre el plazo de mitigación (escenario MP-01 de `docs/matriz_pruebas.md`); la cifra de 4 días hábiles sí está respaldada.
 
 Además, lo que se midió y lo que no en esta entrega:
 

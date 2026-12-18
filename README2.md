@@ -63,7 +63,7 @@ echo $?
 | El modelo responde sin ninguna cita, o cita un número que no existe | `sin_cita_valida` | El mismo mensaje seguro, sin fuentes |
 | La respuesta trae una cifra o un documento que los fragmentos no tienen (Bloque 43) | `sin_respaldo` | El mismo mensaje seguro, sin fuentes |
 | La pregunta trae una orden dirigida al asistente, como ignorar sus instrucciones o pedir su clave (Bloque 43) | `pregunta_rechazada` | "No puedo atender esa solicitud.", sin fuentes. No se recupera ni se invoca el modelo |
-| El modelo responde que el contexto no alcanza | `sin_respuesta` | Esa frase, sin fuentes |
+| El modelo responde que el contexto no alcanza | `sin_respuesta` | "No tengo informacion suficiente y verificada para responder esto.", sin fuentes (antes del 2026-12-18 devolvia la frase del modelo) |
 
 Así, ninguna respuesta con texto del modelo sale sin al menos una cita real.
 

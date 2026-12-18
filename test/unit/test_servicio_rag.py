@@ -114,7 +114,7 @@ def test_modelo_admite_falta_de_contexto():
     salida = consultar(PREGUNTA, _limpios(), ModeloFalso(FRASE_SIN_CONTEXTO), k=2)
     assert salida["estado"] == "sin_respuesta"
     assert salida["fuentes"] == []
-    assert salida["respuesta"] == FRASE_SIN_CONTEXTO
+    assert salida["respuesta"] == SIN_CONTEXTO_VERIFICADO
 
 
 def test_pregunta_vacia_no_invoca_el_modelo():
