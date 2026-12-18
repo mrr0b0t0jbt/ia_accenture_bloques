@@ -178,12 +178,15 @@ La matriz de riesgos del servicio (Bloque 43, pasada B2) convierte esas defensas
 
 ## Decisiones técnicas
 
-- **Claude para el modelo, Gemini solo para los embeddings.** El proyecto se construye sobre Claude; Gemini aporta los embeddings del índice y las comparaciones. El costo es que las consultas reales exigen las dos claves.
-- **Modelo y recuperación simulados para ejecutar de extremo a extremo.** Las pruebas y la ejecución con datos simulados no dependen de la red ni de claves. El costo es que sus resultados no miden la calidad del modelo real (ver las limitaciones).
-- **Sin claves, el servicio arranca pero no inventa una respuesta.** `/salud` dice `sin clave` y una pregunta válida falla a la vista (500 `error_interno`) en vez de contestar con otro modelo sin avisar.
-- **Un contrato en cada borde.** La entrada se valida con pydantic y los errores tienen siempre la misma forma (`codigo` y `mensaje`), sin repetir lo que envió quien consulta.
-- **Defensa en capas, no solo un prompt.** Un filtro revisa la pregunta, otro los fragmentos recuperados y otro la salida, y se descarta la respuesta que no se apoya en las fuentes. El costo está en las limitaciones: A-08, H-04 y H-05 siguen sin mitigar.
-- **Dos contenedores.** La interfaz solo llama a la API por el nombre del servicio y no tiene acceso al modelo ni a las claves.
+El detalle de cada una, con las alternativas descartadas y lo que cuesta, está en [docs/decisiones.md](docs/decisiones.md).
+
+- **Claude para el modelo, Gemini solo para los embeddings (D-01).** El proyecto se construye sobre Claude; Gemini aporta los embeddings del índice y las comparaciones. El costo es que las consultas reales exigen las dos claves.
+- **Modelo y recuperación simulados para ejecutar de extremo a extremo (D-02).** Las pruebas y la ejecución con datos simulados no dependen de la red ni de claves. El costo es que sus resultados no miden la calidad del modelo real (ver las limitaciones).
+- **Sin claves, el servicio arranca pero no inventa una respuesta (D-03).** `/salud` dice `sin clave` y una pregunta válida falla a la vista (500 `error_interno`) en vez de contestar con otro modelo sin avisar.
+- **Un contrato en cada borde (D-04).** La entrada se valida con pydantic y los errores tienen siempre la misma forma (`codigo` y `mensaje`), sin repetir lo que envió quien consulta.
+- **Defensa en capas, no solo un prompt (D-05).** Un filtro revisa la pregunta, otro los fragmentos recuperados y otro la salida, y se descarta la respuesta que no se apoya en las fuentes. El costo está en las limitaciones: LIM-02, LIM-03 y LIM-04 (A-08, H-04 y H-05) siguen sin mitigar.
+- **Dos contenedores (D-06).** La interfaz solo llama a la API por el nombre del servicio y no tiene acceso al modelo ni a las claves.
+- **La referencia de la API se genera (D-07).** `docs/api.md` sale de ejecutar ejemplos contra el servicio simulado, y `python generar_api_md.py --comprobar` avisa si quedó vieja.
 
 ## Estructura del repositorio
 
@@ -215,6 +218,15 @@ La matriz de riesgos del servicio (Bloque 43, pasada B2) convierte esas defensas
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
 ## Limitaciones conocidas de esta entrega
+
+Las cuatro que el código declara están en [docs/limitaciones.md](docs/limitaciones.md), con su origen, su efecto y lo que se decidió; `PYTHONPATH=src:. python verificar_decisiones.py` comprueba que no falte ninguna.
+
+- **LIM-01. La recuperación simulada no normaliza una tilde suelta.** La pregunta con la tilde separada de la letra no encuentra el documento (escenario MP-04 de `docs/matriz_pruebas.md`).
+- **LIM-02. Una orden disfrazada con guiones evade el filtro de entrada.** Si el modelo la obedece conservando una cita, llega a la respuesta (ataque A-08).
+- **LIM-03. No detecta una afirmación agregada** a una respuesta correcta cuando no trae una cifra nueva (sonda H-04).
+- **LIM-04. No detecta cifras escritas en letras** (sonda H-05).
+
+Además, lo que se midió y lo que no en esta entrega:
 
 - La composición y la interfaz se midieron con Podman 5.8.9. Con Docker 29.10.1 se midieron la imagen de la API (Bloque 37) y, el 2026-12-07, la composición simulada del Bloque 40 (14 de 14 escenarios y 5 de 5 comprobaciones). Con Docker, la composición con el índice real se midió una vez, el 2026-12-17 (ver abajo).
 - La interfaz es un cliente delgado para uso local: publica en 127.0.0.1, reenvía el cuerpo de la pregunta a la API sin limitar su tamaño y envía la pregunta por POST para que no quede en los registros de acceso.

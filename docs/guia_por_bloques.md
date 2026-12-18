@@ -1067,6 +1067,22 @@ python generar_api_md.py --comprobar  # sale con 1 si no está al día
   - El 500 del ejemplo E-07 está forzado; el 404 y el 405 que devuelve el servicio no están en el contrato y no tienen ejemplo.
   - Que el documento coincida con el servicio no asegura que alguien lo entienda: eso lo mide la prueba de transferencia (parte B).
 
+### Decisiones y limitaciones verificadas (Bloque 45, parte C)
+
+```bash
+PYTHONPATH=src:. python verificar_decisiones.py
+```
+
+- **Qué hay**: `docs/decisiones.md` (D-01 a D-07: Claude y Gemini, simulados, sin claves, contrato, capas, dos contenedores y la referencia generada) y `docs/limitaciones.md` (LIM-01 a LIM-04, una tabla de seis columnas). Las seis primeras decisiones salen de las viñetas del README; la séptima es la de la parte A.
+- **Seis reglas**: DEC-1 cada decisión tiene sus cinco campos (estado, contexto, decisión, alternativas descartadas y costo); DEC-2 las alternativas y el costo dicen algo (30 caracteres como mínimo); DEC-3 el README cita cada decisión vigente, no cita una que no existe y enlaza los dos documentos; DEC-4 cada limitación que el código declara está registrada y cada una registrada se declara; DEC-5 cada fila dice efecto y decisión y apunta a un riesgo `parcial` o `aceptada` que lista su origen entre sus límites; DEC-6 el README menciona cada limitación.
+- **Qué cuenta como "declarada"**: un ataque, un escenario de la matriz de pruebas o una sonda con hallazgo `limitacion` o con decisión de revisión manual. Hoy son cuatro, y las cubren R-01 (A-08), R-06 (H-04 y H-05) y R-09 (MP-04): `riesgos.py` ya los listaba, así que no cambió ni se regeneró `docs/matriz_riesgos.md`.
+- **Cambios respecto de la clase**: la clase tiene cinco limitaciones y seis decisiones sobre un servicio de pedidos; aquí hay cuatro limitaciones y siete decisiones del asistente de vulnerabilidades. No existen `matriz_modelo`, A-07 ni la prueba de transferencia (T-05 y T-06), así que la regla DEC-7 (lo que halla la prueba de transferencia está registrado) se agrega con la parte B. Los identificadores van en el orden en que el código los declara (LIM-01 MP-04, LIM-02 A-08, LIM-03 H-04, LIM-04 H-05); los hallazgos de la prueba de transferencia serán LIM-05 en adelante. Las pruebas están en `test/unit/`, no en `tests/parciales/`, y leen un README temporal para no depender de la redacción del README del repositorio.
+- **Medido el 2026-12-17**: `verificar_decisiones.py` 6 de 6 con el README parchado y 4 de 6 sin él (DEC-3 y DEC-6 fallan hasta que el README cita lo que los documentos dicen); 32 pruebas; mutantes sobre el verificador 31 de 31 muertos; `verificar_readme.py` 8 de 8.
+- **Límites conocidos**:
+  - Las alternativas descartadas de D-02 a D-07 explican por qué no se adoptó otra opción; solo la comparación de modelos de D-01 viene de una medición (`docs/decision_arquitectura.md`, un solo prompt). Las redactó el autor del registro y las revisa el dueño del proyecto.
+  - El verificador comprueba que lo que el código declara esté registrado, no que el código declare todo lo que el sistema no hace: las limitaciones operativas del README (Podman frente a Docker, el montaje del índice, el tamaño sin límite de la pregunta) no tienen origen en el código y quedan en el README.
+  - Una limitación sin prueba que fije su comportamiento sigue siendo una frase; MP-04, A-08, H-04 y H-05 ya tienen las suyas en las pruebas de los bloques 42 y 43.
+
 ## Ensayo real de rate limit
 
 Envía N peticiones seguidas a Claude pidiendo una respuesta de una sola palabra, para intentar provocar un 429 real del proveedor. Registra la petición del primer 429, las esperas del backoff, las llamadas HTTP y el costo:
