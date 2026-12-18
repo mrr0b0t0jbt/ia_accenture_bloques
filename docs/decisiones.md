@@ -14,7 +14,7 @@ Cada decisión dice qué se decidió, por qué, qué se descartó y qué cuesta.
 
 - **Estado:** vigente
 - **Contexto:** Las pruebas, la matriz de pruebas, los ataques y las sondas de alucinación deben dar el mismo resultado cada vez, sin red ni claves.
-- **Decisión:** `servicio/simulado.py` inyecta un índice y un modelo falsos (`IndiceSimulado` y `ModeloSimulado`). La recuperación simulada busca palabras clave en el corpus de `servicio/simulacion.py`. La suite de `test/unit/`, los registros de ejecución y `docs/api.md` corren sobre ellos.
+- **Decisión:** `servicio/simulado.py` inyecta un índice y un modelo falsos (`IndiceSimulado` y `ModeloSimulado`). La recuperación simulada busca palabras clave en cuatro textos fijos de `servicio/simulacion.py` (`MANUAL`), que no son el corpus de `JSON/corpus_miniapp.json`. La suite de `test/unit/`, los registros de ejecución y `docs/api.md` corren sobre ellos.
 - **Alternativas descartadas:** Probar siempre con el modelo y el índice reales: costaría dinero, exigiría red y claves y daría resultados que cambian entre corridas. Un falso distinto en cada prueba: ninguna ejecutaría el servicio completo de punta a punta.
 - **Costo:** Sus resultados no miden la calidad del modelo real: con cuatro preguntas nuevas el índice simulado acertó una. La recuperación por palabras tiene límites propios, como LIM-01.
 
@@ -39,7 +39,7 @@ Cada decisión dice qué se decidió, por qué, qué se descartó y qué cuesta.
 - **Estado:** vigente
 - **Contexto:** Un filtro único se evade, y una instrucción dentro del prompt no obliga al modelo a obedecerla.
 - **Decisión:** `src/filtro_pregunta.py` revisa la pregunta, `src/defensa_inyeccion.py` los fragmentos recuperados y `src/limpieza_salida.py` la salida, y `src/fundamentacion.py` descarta la respuesta que no se apoya en las fuentes.
-- **Alternativas descartadas:** Solo instrucciones en el prompt: el modelo puede ignorarlas. Solo un filtro de entrada: una orden escondida en un fragmento recuperado lo atravesaría.
+- **Alternativas descartadas:** Solo instrucciones en el prompt: no se puede depender de que el modelo no obedezca una orden. Una corrida con el modelo real (una por caso, con el filtro apagado) no obedeció ningún ataque, pero no se midió la variación entre corridas. Solo un filtro de entrada: una orden escondida en un fragmento recuperado lo atravesaría.
 - **Costo:** Las reglas leen palabras y no ven una orden disfrazada ni una afirmación sutil. Lo declaran LIM-02, LIM-03 y LIM-04, con revisión manual semanal.
 
 ## D-06 Dos contenedores: API e interfaz
