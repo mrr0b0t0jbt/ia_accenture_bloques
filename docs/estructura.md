@@ -51,6 +51,8 @@ riesgos.py                 matriz de riesgos del servicio: 9 riesgos (R-01 a R-0
 verificar_riesgos.py       comprueba la matriz en seis pasos (RIE-1 a RIE-6): estructura, residual coherente, evidencia ejecutada, limitaciones cubiertas, supervisión de lo alto y registro vigente por huella (Bloque 43)
 verificar_readme.py        comprueba el README contra el repositorio en ocho reglas (README-1 a README-8): secciones, variables, comandos, rutas, puertos, secretos, versión de Python y que el comando de pruebas termine; ejecuta la suite completa; sale con 1 si algo falla (Bloque 44)
 contar_friccion.py         cuenta las fricciones de docs/diario_de_friccion.md por sección del README y con --readme comprueba que el README tenga esas secciones; también lo importa verificar_readme.py (Bloque 44)
+ejemplos_api.py            los 7 ejemplos de la API (E-01 a E-07): solo la petición de cada uno; la respuesta la produce el servicio al generar docs/api.md (Bloque 45)
+generar_api_md.py          genera docs/api.md ejecutando cada ejemplo contra la aplicación simulada, sin claves ni .env; con --comprobar sale con 1 si el documento está desactualizado o ausente, si una operación no tiene ejemplo o si un ejemplo no tiene operación (Bloque 45)
 probar_en_frio.py          sigue el README sobre un clon limpio (FRIO-1 a FRIO-5): clona lo que está en git, instala, corre las pruebas, arranca la API sin claves y comprueba /salud y una pregunta inválida; necesita red y tarda minutos (Bloque 44)
 servicio/
   config.py                lee CLAUDE_API_KEY, GEMINI_API_KEY y ENTORNO del entorno o del .env solo cuando se piden, sin pisar el entorno, y nunca devuelve una clave (Bloque 38)
@@ -204,6 +206,7 @@ test/
   unit/test_verificar_readme.py     pruebas de verificar_readme.py: cada regla README-1 a README-8 con su README bueno y su README roto, sobre un proyecto de mentira y sobre este repositorio (54) (Bloque 44)
   unit/test_contar_friccion.py      pruebas de contar_friccion.py: secciones con y sin comentarios dentro de bloques de código, conteo, orden y --readme (13) (Bloque 44)
   unit/test_probar_en_frio.py       pruebas de probar_en_frio.py con repositorios temporales de git y un servicio simulado, sin red (46) (Bloque 44)
+  unit/test_generar_api_md.py       pruebas de generar_api_md.py: curl, reglas del contrato, --comprobar con un documento viejo, nuevo, editado a mano o ausente, operaciones sin ejemplo y un documento que no depende de las claves ni del .env (24) (Bloque 45)
   unit/test_cliente_externo_cortes.py    cliente_externo.py ante un corte de conexión: reporta el caso y sigue con la tabla
   unit/test_registrar_pruebas.py         pruebas de registrar_pruebas.py: cobertura, describir y el Markdown escrito
   unit/test_metricas_recuperacion.py   pruebas de las métricas por chunk, los casos de evaluación y su coherencia con el corpus
@@ -274,6 +277,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   matriz_pruebas.md     registro de la Matriz de Pruebas generado por ejecutar_matriz.py --escribir: fecha, huella de la matriz, cifra y una fila por escenario (Bloque 42)
   registro_alucinaciones.md registro de las alucinaciones provocadas generado por registrar_alucinaciones.py --escribir: fecha, cifras y una fila por sonda con regla, contención y decisión (Bloque 43)
   matriz_riesgos.md       matriz de riesgos del servicio generada por riesgos.py --escribir, con la huella de la matriz (Bloque 43; no es docs/matriz_riesgos.json)
+  api.md                  referencia de la API generada por generar_api_md.py: contrato, reglas y 7 ejemplos con la respuesta real del servicio simulado; no se edita a mano (Bloque 45)
   diagrama_arquitectura_servicio.png  diagrama de la arquitectura del servicio de la ficha (sección 3)
   diagrama_arquitectura_servicio.dot  fuente Graphviz del diagrama (se regenera con dot -Tpng)
 ```

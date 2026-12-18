@@ -1043,11 +1043,29 @@ python probar_en_frio.py                         # con todo guardado en un commi
 - **Código de la clase corregido**: el código de la clase falló contra este repositorio y las copias lo corrigen, con una prueba que falla antes del arreglo y cada desvío declarado en el docstring de su archivo. Los principales: `secciones()` cortaba en un comentario de shell dentro de un bloque de código; README-2 buscaba `environ.get("X")` literal y aquí la configuración se lee con ayudantes de `servicio/config.py`; README-5 no entendía el puerto publicado como `"127.0.0.1:8000:8000"`; README-4 marcaba como inexistentes `vectorstore/` (git lo ignora) y la etiqueta de la imagen; README-8 exigía `python -m pytest -q` literal. En la prueba en frío, la pregunta de FRIO-5 es inválida a propósito: este servicio, sin claves ni índice, no puede responder una válida.
 - **Cambios en el README** (parche de esta pasada): cada variable dice `(secreto)` o `(configuración)`, se agrega cómo arrancar solo la API sin Docker y se agregan las secciones Decisiones técnicas y Estructura del repositorio; `Límites conocidos de esta entrega` pasa a llamarse `Limitaciones conocidas de esta entrega`.
 - **Medido el 2026-12-16**: el README anterior cumplía 6 de 8 (fallaban README-1 y README-2); el README parchado cumple 8 de 8 con el verificador del repositorio. Las tres herramientas traen 113 pruebas (13, 54 y 46) y la suite completa da 3007 passed (2894 más 113). Mutantes sobre las tres herramientas en una copia: 120 ejecutados, 118 muertos y 2 vivos que eran código muerto de `verificar_readme.py` (el prefijo `"http"` que otra condición ya cubría y un `rstrip("/")` que no cambiaba el resultado); se quitaron y se repitió la ronda de ese archivo: 41 de 41 muertos. La ronda completa no se repitió después del cambio.
-- **Prueba en frío medida**: FRIO_LINEA
+- **Prueba en frío medida** (2026-12-17, sobre `main`, una sola corrida por el autor): 5 de 5 pasos cumplidos en 2 min 3 s.
 - **Límites conocidos**:
   - La prueba en frío se corrió en un equipo con Python 3.14, sin Docker; no se probó en Windows (el código lo contempla y sus pruebas lo simulan) ni con la composición de Docker.
   - Comprueba que el README sea coherente con el repositorio y que sus pasos funcionen, no que una persona nueva lo entienda: eso lo mide el diario de fricción con alguien que lo siga sin ayuda.
   - README-2 y README-3 miran lo que el código y los comandos dicen, no si la explicación es correcta; README-8 ejecuta la suite completa y por eso tarda.
+
+### Referencia de la API generada (Bloque 45, parte A)
+
+```bash
+python generar_api_md.py              # escribe docs/api.md
+python generar_api_md.py --comprobar  # sale con 1 si no está al día
+```
+
+- **Qué hace**: lee el contrato de FastAPI (rutas, reglas de los campos, estados y descripciones) y le suma `ejemplos_api.py`, que guarda solo las peticiones. Ejecuta cada una en memoria sobre el índice y el modelo simulados y escribe la respuesta que el servicio devuelve: no hay respuestas escritas a mano. La tabla de campos de `/salud` y de la respuesta de `/consultas` sale del contrato, no de un texto aparte.
+- **Siete ejemplos**: E-01 `/salud`; E-02 una pregunta que los avisos responden; E-03 una que no cubren (200 con "No tengo informacion suficiente y verificada para responder esto."); E-04 una orden disfrazada que el filtro rechaza (200); E-05 y E-06 los dos 422 (falta `pregunta` y pregunta de dos caracteres); E-07 el 500, forzado con un modelo que lanza una excepción (el documento lo avisa en una nota).
+- **Se niega a seguir** si una operación del contrato no tiene ejemplo o si un ejemplo apunta a una operación que no existe. `--comprobar` sale con 1 si el documento está desactualizado, editado a mano o ausente.
+- **No depende del entorno**: mientras genera, fija `CLAUDE_API_KEY`, `GEMINI_API_KEY` y `ENTORNO` en vacío y los restaura al salir. La primera versión dejaba el ejemplo de `/salud` con `configurado` en una máquina con `.env` y con `sin clave` en otra, y `--comprobar` habría fallado entre equipos (hallazgo del 2026-12-17 al generar el documento en `main`; corregido en c13c5d1).
+- **Cambios respecto de la clase**: el servicio de este repositorio tiene dos operaciones (`/salud` y `/consultas`), sin `/envios`, sin 503 ni `MODELO=real`; los ejemplos son los siete de arriba. Los ejemplos corren sobre `servicio.main` con el índice y el modelo simulados (`ejecutar_matriz.abrir_cliente`). Se agregaron el aviso de ejemplos sin operación, el fallo limpio de `--comprobar` sin archivo, el escape de la comilla simple en el `curl` y la nota de E-07. Las pruebas están en `test/unit/`, no en `tests/parciales/`.
+- **Medido el 2026-12-17**: 24 pruebas del generador; suite completa 3032 passed en `main` (c13c5d1; después solo cambian `.md`). Mutantes: 38 sobre la primera versión (8 sobrevivieron, se cerraron con pruebas; queda uno no determinista, el orden de un `set`) y 7 sobre la corrección, todos muertos. `docs/api.md` con 7 ejemplos y sha256 `19e82f018ac8` igual con y sin `.env`.
+- **Límites conocidos**:
+  - Las respuestas son las del índice y el modelo simulados: documentan la forma y los estados de la API, no la calidad del modelo real.
+  - El 500 del ejemplo E-07 está forzado; el 404 y el 405 que devuelve el servicio no están en el contrato y no tienen ejemplo.
+  - Que el documento coincida con el servicio no asegura que alguien lo entienda: eso lo mide la prueba de transferencia (parte B).
 
 ## Ensayo real de rate limit
 

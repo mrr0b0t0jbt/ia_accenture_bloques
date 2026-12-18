@@ -210,6 +210,7 @@ La matriz de riesgos del servicio (Bloque 43, pasada B2) convierte esas defensas
 - [docs/registro_ejecucion.md](docs/registro_ejecucion.md): el registro de la ejecución con datos simulados (2026-12-09): commit, componentes reales y simulados, resultados y lo que no se probó.
 - [docs/matriz_pruebas.md](docs/matriz_pruebas.md): el registro de la Matriz de Pruebas (2026-12-09): 5 de 6 escenarios cumplidos, con el hallazgo de MP-04 declarado como limitación.
 - [docs/registro_alucinaciones.md](docs/registro_alucinaciones.md): el registro de las alucinaciones provocadas (2026-12-09): 3 de 5 detectadas y contenidas, con las dos que escapan y su decisión.
+- [docs/api.md](docs/api.md): la referencia de la API (`GET /salud` y `POST /consultas`), generada ejecutando 7 ejemplos contra el servicio simulado (Bloque 45): `python generar_api_md.py --comprobar` avisa si quedó desactualizada.
 - [docs/diagrama_arquitectura_servicio.png](docs/diagrama_arquitectura_servicio.png): el diagrama del servicio.
 - `README2.md`: la bitácora de pruebas por versión de Python y de la entrega del Gate 2.
 
