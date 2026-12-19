@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-18 20:21:53 |
-| Commit del código | 2cce9c9 (sin cambios) |
+| Fecha (UTC) | 2026-12-19 02:26:51 |
+| Commit del código | 0d6fd2b (sin cambios) |
 | Python | 3.14.10 |
 | Imágenes | docker.io/asistente-vulnerabilidades/api:0.3 (healthy), docker.io/asistente-vulnerabilidades/interfaz:0.1 (healthy) |
 
