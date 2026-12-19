@@ -3,9 +3,9 @@
 Fecha: 2026-12-18
 Modo: con Docker
 Contenedores: DOCKER_HOST=unix:///tmp/gate3a.sock
-Huella de la evidencia: 49082eada209
-Puntaje: 99.0 de 100 (umbral 60)
-Nota: 6.9 (escala 1 a 7; 60 puntos dan 4.0)
+Huella de la evidencia: 538304a4eebc
+Puntaje: 99.6 de 100 (umbral 60)
+Nota: 7.0 (escala 1 a 7; 60 puntos dan 4.0)
 Resultado: APRUEBA
 
 ## Criterios
@@ -15,7 +15,7 @@ Resultado: APRUEBA
 | C1 | Problema, requerimientos y arquitectura | 10 | 10.0 | ficha 1/1, decisiones 7/7 |
 | C2 | Funcionamiento end-to-end | 25 | 25.0 | frio 5/5, demo 8/8, stack 7/7, ejecucion 5/5 |
 | C3 | Integracion IA, orquestacion y RAG | 15 | 15.0 | mitigaciones 18/18, ia 105/105 |
-| C4 | Backend FastAPI y Docker | 15 | 14.5 | servicio 5/5, api_md 1/1, dockerfile 7/7, compose 6/7 |
+| C4 | Backend FastAPI y Docker | 15 | 15.0 | servicio 5/5, api_md 1/1, dockerfile 7/7, compose 7/7 |
 | C5 | QA, pruebas y evaluacion de calidad | 10 | 10.0 | pytest 3242/3242, matriz 6/6, parciales 5/5 |
 | C6 | Seguridad, riesgos y trazabilidad | 10 | 10.0 | riesgos 6/6, secretos 4/4, imagen 5/5, registro 6/6 |
 | C7 | Documentacion tecnica | 5 | 4.6 | readme 8/8, transferencia 5/6 |
