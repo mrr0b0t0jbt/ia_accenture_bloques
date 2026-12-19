@@ -33,7 +33,7 @@ verificar_entrega.py      comprueba la entrega completa en siete pasos (ENT-1 a 
 verificar_defectos.py     introduce un defecto en una copia (sin .env ni vectorstore/) y dice si una prueba lo detecta; sale con 1 si no (Bloque 39)
 verificar_parciales.py    comprueba el plan de docs/pruebas_parciales.md en cinco pasos (PAR-1 a PAR-5); sale con 1 si algo falla (Bloque 39)
 diagnostico.py            recorre la cadena RAG paso a paso con dobles, sin red ni claves, y se detiene en el primero que falla (Bloque 39)
-compose.simulado.yaml     se suma a compose.yaml para la ejecución con datos simulados: cambia solo el comando de la API a servicio.simulado:app, sin claves (COMPOSE_FILE=compose.yaml:compose.simulado.yaml) (Bloque 40)
+compose.simulado.yaml     se suma a compose.yaml para la ejecución con datos simulados: cambia el comando de la API a servicio.simulado y deja vacías las claves:app, sin claves (COMPOSE_FILE=compose.yaml:compose.simulado.yaml) (Bloque 40)
 escenarios.py             14 escenarios de extremo a extremo en 7 categorías (frecuente, variante, compuesta, fuera de alcance, sin mezcla, error esperado y control), con lo esperado escrito antes de ejecutar (Bloque 40)
 ejecutar_escenarios.py    envía cada escenario por POST a la interfaz (a la API con --destino api), evalúa estado, textos y fuentes y, con --dos-veces, comprueba que la segunda corrida repite el resultado; sale con 1 si algo falla (Bloque 40)
 verificar_ejecucion.py    comprueba la ejecución de extremo a extremo en cinco pasos (EJE-1 a EJE-5): escenarios, bitácora, respuesta de la solución, escenarios cumplidos y repetición; necesita la composición simulada levantada; sale con 1 si algo falla (Bloque 40)

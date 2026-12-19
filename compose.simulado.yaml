@@ -1,4 +1,8 @@
 # Se suma a compose.yaml: COMPOSE_FILE=compose.yaml:compose.simulado.yaml (indice y modelo falsos, sin claves)
+# Las claves se fijan en vacio: sin esto, compose las copia del .env del proyecto al contenedor.
 services:
   api:
     command: ["uvicorn", "servicio.simulado:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      CLAUDE_API_KEY: ""
+      GEMINI_API_KEY: ""
