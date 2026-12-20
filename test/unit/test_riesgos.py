@@ -43,9 +43,9 @@ def test_los_estados_son_tres():
     assert riesgos.ESTADOS == ("verificada", "parcial", "aceptada")
 
 
-def test_la_matriz_tiene_nueve_riesgos_con_ids_unicos_y_consecutivos():
+def test_la_matriz_tiene_diez_riesgos_con_ids_unicos_y_consecutivos():
     ids = [r["id"] for r in riesgos.RIESGOS]
-    assert ids == [f"R-0{n}" for n in range(1, 10)]
+    assert ids == [f"R-{n:02d}" for n in range(1, 11)]
 
 
 def test_cada_riesgo_trae_los_ocho_campos_y_valores_de_1_a_5():
@@ -100,7 +100,7 @@ def test_el_orden_va_de_mayor_a_menor_riesgo_que_queda_y_lo_parcial_encabeza():
     residuales = [riesgos.residual(r) for r in orden]
     assert residuales == sorted(residuales, reverse=True)
     assert [r["id"] for r in orden[:3]] == ["R-01", "R-06", "R-09"]
-    assert [r["id"] for r in orden[3:]] == ["R-03", "R-04", "R-07", "R-05", "R-02", "R-08"]
+    assert [r["id"] for r in orden[3:]] == ["R-03", "R-04", "R-07", "R-05", "R-10", "R-02", "R-08"]
 
 
 def test_la_huella_son_12_hex_y_no_cambia_entre_llamadas():
@@ -129,7 +129,7 @@ def test_el_registro_lleva_huella_cantidad_y_una_fila_por_riesgo_en_orden(regist
     riesgos.escribir_registro()
     texto = registro.read_text(encoding="utf-8")
     assert f"Huella de la matriz: {riesgos.huella()}" in texto
-    assert "Riesgos: 9" in texto
+    assert "Riesgos: 10" in texto
     filas = [linea for linea in texto.splitlines() if linea.startswith("| R-")]
     assert [f.split(" | ")[0] for f in filas] == [f"| {r['id']}" for r in riesgos.ordenados()]
     assert "16 CRITICO" in filas[0] and "12 ALTO" in filas[0]

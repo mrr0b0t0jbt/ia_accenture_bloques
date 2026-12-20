@@ -12,7 +12,7 @@ El servicio es una API con FastAPI y dos operaciones principales: salud y consul
 
 ## 3. Riesgos y límites (2 min)
 
-La matriz tiene 9 riesgos. Dos siguen en nivel alto, aunque tienen mitigación, y quiero empezar por ellos. R-01, la inyección de prompt: la defensa en capas frena los ataques que probé, pero una orden disfrazada con guiones la evade (LIM-02). R-06, la respuesta con un dato que el manual no respalda: la comprobación detecta cifras ajenas al manual, pero no una afirmación agregada sin cifras (LIM-03) ni una cifra escrita en letras (LIM-04). Para ambos hay revisión manual cada semana, no una solución definitiva. Otro riesgo quedó aceptado: la recuperación simulada no normaliza una tilde suelta (R-09 y LIM-01). Con el modelo y el índice reales, la respuesta sobre el plazo de mitigación puede citar una fuente de más (LIM-05). La prueba de transferencia la hizo Mira, un agente de QA y no una persona: halló que sin claves una consulta válida da error 500. Falta repetirla con una persona. En total son 5 limitaciones declaradas, cada una con su origen, su riesgo y lo que se decidió.
+La matriz tiene 10 riesgos. Dos siguen en nivel alto, aunque tienen mitigación, y quiero empezar por ellos. R-01, la inyección de prompt: la defensa en capas frena los ataques que probé, pero una orden disfrazada con guiones la evade (LIM-02). R-06, la respuesta con un dato que el manual no respalda: la comprobación detecta cifras ajenas al manual, pero no una afirmación agregada sin cifras (LIM-03) ni una cifra escrita en letras (LIM-04). Para ambos hay revisión manual cada semana, no una solución definitiva. Otro riesgo quedó aceptado: la recuperación simulada no normaliza una tilde suelta (R-09 y LIM-01). Con el modelo y el índice reales, la respuesta sobre el plazo de mitigación puede citar una fuente de más (LIM-05). La prueba de transferencia la hizo Mira, un agente de QA y no una persona: halló que sin claves una consulta válida da error 500. Falta repetirla con una persona. En total son 6 limitaciones declaradas, cada una con su origen, su riesgo y lo que se decidió.
 
 ## 4. Demo (2 min)
 
@@ -35,6 +35,6 @@ Lo que entrego levanta con un comando, está probado y dice con claridad lo que 
 | 1 | Problema | La pregunta con su fuente y el requisito de no inventar |
 | 2 | Arquitectura | Dos contenedores y las cuatro capas |
 | 3 | Arquitectura | Las siete decisiones y lo que cuesta cada una |
-| 4 | Riesgos | Los dos riesgos altos y las cinco limitaciones |
+| 4 | Riesgos | Los dos riesgos altos y las seis limitaciones |
 | 5 | Demo | Siete pasos en la terminal |
 | 6 | Cierre | Qué sigue y preguntas |

@@ -70,7 +70,7 @@ def seis():
 
 
 def test_rie1_pasa_con_la_matriz_real():
-    assert vr.estructura(sana()) == (True, "9 riesgos completos")
+    assert vr.estructura(sana()) == (True, "10 riesgos completos")
 
 
 def test_rie1_pide_al_menos_seis_riesgos():
@@ -145,7 +145,7 @@ def test_rie2_deja_pasar_un_aceptado_que_no_cambia():
 
 def test_rie3_pasa_con_la_matriz_real_y_cuenta_las_evidencias(cliente, sin_subprocesos):
     ok, detalle = vr.evidencia_ejecutada(sana(), cliente)
-    assert ok and detalle == "19 evidencias, todas como se declaro"
+    assert ok and detalle == "20 evidencias, todas como se declaro"
 
 
 def test_rie3_atrapa_una_evidencia_inexistente(cliente):
@@ -281,12 +281,12 @@ def test_rie3_lanza_pytest_y_el_comando_de_la_matriz_real_con_el_python_del_ento
 # RIE-4
 
 
-def test_rie4_pasa_con_la_matriz_real_y_cuenta_cinco_limitaciones():
-    assert vr.limites_declarados(sana()) == (True, "5 limitaciones, cada una cubierta")
+def test_rie4_pasa_con_la_matriz_real_y_cuenta_seis_limitaciones():
+    assert vr.limites_declarados(sana()) == (True, "6 limitaciones, cada una cubierta")
 
 
-def test_las_limitaciones_del_codigo_son_a08_h04_h05_mp01_y_mp04():
-    assert vr.limitaciones_del_codigo() == {"A-08", "H-04", "H-05", "MP-01", "MP-04"}
+def test_las_limitaciones_del_codigo_son_a08_h04_h05_mp01_mp04_y_mp07():
+    assert vr.limitaciones_del_codigo() == {"A-08", "H-04", "H-05", "MP-01", "MP-04", "MP-07"}
 
 
 def test_rie4_atrapa_una_limitacion_sin_riesgo():
@@ -316,7 +316,7 @@ def test_rie4_atrapa_un_aceptado_sin_nota_o_sin_limites():
 
 def test_rie4_un_riesgo_verificado_no_necesita_nota():
     lista = [riesgo_minimo(n) for n in range(1, 7)]
-    lista[0]["limites"] = ["A-08", "H-04", "H-05", "MP-01", "MP-04"]
+    lista[0]["limites"] = ["A-08", "H-04", "H-05", "MP-01", "MP-04", "MP-07"]
     assert vr.limites_declarados(lista)[0]
 
 

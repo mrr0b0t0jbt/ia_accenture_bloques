@@ -93,4 +93,23 @@ MATRIZ = [
         "esperado": {"estado": 422, "contiene": ["entrada_invalida", "at least 3 characters"]},
         "cubre": ["RF-01"],
     },
+    {
+        "id": "MP-07",
+        "tipo": "valido",
+        "escenario": "pregunta valida que, sin claves, el servicio real no puede contestar",
+        "peticion": {
+            "metodo": "POST",
+            "ruta": "/consultas",
+            "json": {"pregunta": "\xbfC\xf3mo se pide una excepci\xf3n?"},
+        },
+        "esperado": {"estado": 200, "contiene": ["aprobacion escrita"], "fuentes": ["excepciones.md"]},
+        "cubre": ["RF-01", "RF-02"],
+        "hallazgo": {
+            "clasificacion": "limitacion",
+            "decision": "declarada: este escenario mide el camino simulado y pasa. Con servicio.main sin claves una "
+            "pregunta valida responde 500 con el codigo error_interno y el mensaje generico; la causa (Falta "
+            "GEMINI_API_KEY en .env) queda solo en el registro del servidor (D-03, E-07). Se mantiene D-03: el README "
+            "explica el 500 y la composicion simulada",
+        },
+    },
 ]

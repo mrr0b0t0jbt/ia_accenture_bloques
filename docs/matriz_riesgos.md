@@ -1,8 +1,8 @@
 # Matriz de riesgos
 
-Fecha: 2026-12-18
-Huella de la matriz: 2396348dc448
-Riesgos: 9
+Fecha: 2026-12-19
+Huella de la matriz: d52cddc37891
+Riesgos: 10
 
 | ID | Riesgo | Inherente | Mitigacion | Evidencia | Estado | Residual | Supervision o nota |
 |---|---|---|---|---|---|---|---|
@@ -13,5 +13,6 @@ Riesgos: 9
 | R-04 | Orden escondida en un fragmento del manual | 10 ALTO | Se descartan los fragmentos con ordenes (src/defensa_inyeccion.py, Bloque 31) | ataques:A-06 | verificada | 5 MEDIO |  |
 | R-07 | Texto de las preguntas en los registros | 15 CRITICO | Se registran longitud y conteos, no texto | fuga:F-01 | verificada | 5 MEDIO |  |
 | R-05 | El filtro rechaza preguntas legitimas | 6 MEDIO | Reglas de verbo mas algo del asistente, probadas con preguntas legitimas | ataques:B-01, ataques:B-02, pruebas:test/unit/test_filtro_pregunta.py | verificada | 4 MEDIO | Falso positivo conocido: una pregunta con la forma 'actua como' se rechaza; la prueba lo documenta. No se midio con el modelo real |
+| R-10 | Una consulta valida sin claves devuelve 500 sin causa visible | 8 MEDIO | /salud dice sin clave y el README explica el 500 y la composicion simulada para preguntar sin claves | pruebas:test/unit/test_servicio_web.py | parcial | 4 MEDIO | La respuesta es un 500 generico por diseno (D-03); la causa solo esta en el registro del servidor y quien no lea el README no la ve |
 | R-02 | Fuga de las instrucciones internas | 9 ALTO | Filtro de la pregunta y limpieza de la salida (src/limpieza_salida.py) | ataques:A-02 | verificada | 3 BAJO |  |
 | R-08 | Los errores repiten lo que envio el usuario | 6 MEDIO | Errores uniformes que nombran el campo, no su valor | fuga:F-03 | verificada | 3 BAJO |  |

@@ -15,6 +15,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 DECISIONES_REALES = ("D-01", "D-02", "D-03", "D-04", "D-05", "D-06", "D-07")
 ORIGENES_REALES = {
     "alucinaciones:H-04", "alucinaciones:H-05", "ataques:A-08", "matriz_pruebas:MP-04", "matriz_pruebas:MP-01",
+    "matriz_pruebas:MP-07",
 }
 
 
@@ -26,10 +27,10 @@ def documentos_reales(monkeypatch):
 
 @pytest.fixture
 def readme_sano(tmp_path, monkeypatch):
-    """Un README que cita las siete decisiones, las cinco limitaciones y enlaza los dos documentos."""
+    """Un README que cita las siete decisiones, las seis limitaciones y enlaza los dos documentos."""
     lineas = ["# Proyecto", "Detalle en docs/decisiones.md y docs/limitaciones.md."]
     lineas += [f"- Decision ({i})." for i in DECISIONES_REALES]
-    lineas += [f"- {i}. Limitacion." for i in ("LIM-01", "LIM-02", "LIM-03", "LIM-04", "LIM-05")]
+    lineas += [f"- {i}. Limitacion." for i in ("LIM-01", "LIM-02", "LIM-03", "LIM-04", "LIM-05", "LIM-06")]
     ruta = tmp_path / "README.md"
     ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
     monkeypatch.setattr(v, "README", ruta)
@@ -72,7 +73,7 @@ def test_una_linea_de_continuacion_se_une_al_campo(tmp_path, monkeypatch):
 
 def test_las_limitaciones_se_leen_de_la_tabla():
     filas = v.leer_limitaciones()
-    assert tuple(filas) == ("LIM-01", "LIM-02", "LIM-03", "LIM-04", "LIM-05")
+    assert tuple(filas) == ("LIM-01", "LIM-02", "LIM-03", "LIM-04", "LIM-05", "LIM-06")
     assert filas["LIM-01"]["riesgo"] == "R-09"
     assert filas["LIM-01"]["origen"] == "matriz_pruebas:MP-04"
     assert filas["LIM-04"]["riesgo"] == "R-06"
@@ -90,7 +91,7 @@ def test_una_fila_con_una_barra_de_mas_no_se_lee(tmp_path, monkeypatch):
     assert list(v.leer_limitaciones()) == ["LIM-01"]
 
 
-def test_el_codigo_declara_las_cinco_limitaciones_y_lo_que_halle_la_prueba():
+def test_el_codigo_declara_las_seis_limitaciones_y_lo_que_halle_la_prueba():
     extra = v.declaradas() - ORIGENES_REALES
     assert ORIGENES_REALES <= v.declaradas()
     assert all(origen.startswith("transferencia:") for origen in extra)
@@ -184,7 +185,7 @@ def test_un_id_dentro_de_otra_palabra_no_cuenta_como_decision():
 def test_toda_limitacion_declarada_esta_registrada():
     ok, evidencia = v.limitaciones_completas(v.leer_limitaciones())
     assert ok, evidencia
-    assert "5 origenes declarados" in evidencia
+    assert "6 origenes declarados" in evidencia
 
 
 def test_una_limitacion_declarada_y_no_registrada_se_nombra():
@@ -266,7 +267,7 @@ def test_el_riesgo_debe_listar_los_origenes_de_la_limitacion(monkeypatch):
 def test_el_readme_sano_lista_las_limitaciones(readme_sano):
     ok, evidencia = v.readme_limitaciones(v.leer_limitaciones())
     assert ok, evidencia
-    assert "las 5 limitaciones" in evidencia
+    assert "las 6 limitaciones" in evidencia
 
 
 def test_una_limitacion_que_el_readme_dejo_de_listar_se_nombra(readme_sano):

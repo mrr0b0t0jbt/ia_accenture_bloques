@@ -154,6 +154,18 @@ RIESGOS = [
         "limites": ["MP-04"],
         "nota": "El indice simulado no normaliza la tilde suelta; no se midio con el indice real de embeddings",
     },
+    {
+        "id": "R-10",
+        "riesgo": "Una consulta valida sin claves devuelve 500 sin causa visible",
+        "probabilidad": 4,
+        "impacto": 2,
+        "mitigacion": "/salud dice sin clave y el README explica el 500 y la composicion simulada para preguntar sin claves",
+        "evidencia": ["pruebas:test/unit/test_servicio_web.py"],
+        "estado": "parcial",
+        "residual": {"probabilidad": 2, "impacto": 2},
+        "limites": ["MP-07"],
+        "nota": "La respuesta es un 500 generico por diseno (D-03); la causa solo esta en el registro del servidor y quien no lea el README no la ve",
+    },
 ]
 
 

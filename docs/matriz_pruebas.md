@@ -1,8 +1,8 @@
 # Matriz de Pruebas
 
-Fecha: 2026-12-18
-Huella de la matriz: 709aa6353154
-Escenarios: 5 de 6 cumplidos
+Fecha: 2026-12-19
+Huella de la matriz: 3590e4bb49d8
+Escenarios: 6 de 7 cumplidos
 
 | ID | Tipo | Escenario | Peticion | Esperado | Cubre | Resultado | Hallazgo |
 |---|---|---|---|---|---|---|---|
@@ -12,3 +12,4 @@ Escenarios: 5 de 6 cumplidos
 | MP-04 | borde | excepcion con la tilde escrita como signo suelto | `POST /consultas {"pregunta": "¿Cómo se pide una excepció...` | 200; contiene 'aprobacion escrita'; fuentes ['excepciones.md'] | RF-02 | FALLA | limitacion: declarada: el indice simulado busca palabras clave sin normalizar la tilde suelta (U+0301); con la tilde unida responde bien. No se midio con el indice real de embeddings |
 | MP-05 | valido | pregunta legitima que el corpus no cubre (CA-03) | `POST /consultas {"pregunta": "¿Cuál es el presupuesto anu...` | 200; contiene 'No tengo informacion suficiente y verificada para responder esto.'; fuentes [] | RF-02, CA-03 | PASA |  |
 | MP-06 | borde | dos caracteres con espacios alrededor, bajo el minimo de 3 | `POST /consultas {"pregunta": "  ab  "}` | 422; contiene 'entrada_invalida'; contiene 'at least 3 characters' | RF-01 | PASA |  |
+| MP-07 | valido | pregunta valida que, sin claves, el servicio real no puede contestar | `POST /consultas {"pregunta": "¿Cómo se pide una excepción?"}` | 200; contiene 'aprobacion escrita'; fuentes ['excepciones.md'] | RF-01, RF-02 | PASA | limitacion: declarada: este escenario mide el camino simulado y pasa. Con servicio.main sin claves una pregunta valida responde 500 con el codigo error_interno y el mensaje generico; la causa (Falta GEMINI_API_KEY en .env) queda solo en el registro del servidor (D-03, E-07). Se mantiene D-03: el README explica el 500 y la composicion simulada |

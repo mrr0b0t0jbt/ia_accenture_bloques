@@ -47,7 +47,7 @@ registrar_alucinaciones.py  pasa cada sonda por el detector y por el servicio, i
 ataques.py                 batería de ataques (A-01 a A-08) y dos preguntas legítimas (B-01, B-02) con la petición, lo esperado, el requisito que cubren y, si el ataque pasa, la limitación declarada (Bloque 43)
 dobles_ataque.py           ModeloVulnerable (obedece órdenes, revela instrucciones y clave falsa) e IndiceEnvenenado (una orden escondida en un fragmento) para atacar el servicio sin red ni claves (Bloque 43)
 verificar_mitigaciones.py  corre la batería, las sondas H-01 a H-05 y tres comprobaciones de fuga (F-01 a F-03) contra el servicio simulado; marca PASA, LIMITE o FALLA; con --solo-salida apaga el filtro de la pregunta (Bloque 43)
-riesgos.py                 matriz de riesgos del servicio: 9 riesgos (R-01 a R-09) con probabilidad, impacto, mitigación, evidencia ejecutable, estado (verificada, parcial o aceptada), riesgo residual, límites y supervisión; con --escribir deja docs/matriz_riesgos.md (Bloque 43)
+riesgos.py                 matriz de riesgos del servicio: 10 riesgos (R-01 a R-10) con probabilidad, impacto, mitigación, evidencia ejecutable, estado (verificada, parcial o aceptada), riesgo residual, límites y supervisión; con --escribir deja docs/matriz_riesgos.md (Bloque 43)
 verificar_riesgos.py       comprueba la matriz en seis pasos (RIE-1 a RIE-6): estructura, residual coherente, evidencia ejecutada, limitaciones cubiertas, supervisión de lo alto y registro vigente por huella (Bloque 43)
 transferencia.py           los datos de la prueba de transferencia: lector, meta, las cinco tareas de la sesión, pasadas y observaciones; vacíos mientras ninguna persona la haga (Bloque 45)
 registrar_transferencia.py escribe docs/prueba_transferencia.md desde transferencia.py con una huella; con --escribir lo escribe y sin él solo resume (Bloque 45)
@@ -289,7 +289,7 @@ docs/                      decisión de arquitectura, diagrama y evidencias
   matriz_riesgos.md       matriz de riesgos del servicio generada por riesgos.py --escribir, con la huella de la matriz (Bloque 43; no es docs/matriz_riesgos.json)
   api.md                  referencia de la API generada por generar_api_md.py: contrato, reglas y 7 ejemplos con la respuesta real del servicio simulado; no se edita a mano (Bloque 45)
   decisiones.md           las siete decisiones de arquitectura (D-01 a D-07), cada una con su estado, contexto, decisión, alternativas descartadas y costo (Bloque 45)
-  limitaciones.md         las cinco limitaciones (LIM-01 a LIM-05) con su origen en el código, su riesgo, su efecto y lo que se decidió (Bloque 45)
+  limitaciones.md         las seis limitaciones (LIM-01 a LIM-06) con su origen en el código, su riesgo, su efecto y lo que se decidió (Bloque 45)
   defensa.md              guion de la defensa del Gate 3: cinco partes de ocho minutos y la tabla de diapositivas; lo mide medir_guion.py
   demo_respaldo.md        respaldo de la demo generado por ensayo_demo.py --respaldo: lo que dice, la petición y la respuesta de cada uno de los siete pasos, con una huella
   prueba_transferencia.md registro de la prueba de transferencia generado por registrar_transferencia.py --escribir: las cinco tareas de la sesión, pasadas y observaciones; hoy sin pasadas, pendiente de una persona real (Bloque 45)

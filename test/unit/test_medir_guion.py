@@ -168,11 +168,11 @@ def test_una_cifra_de_riesgos_o_de_limitaciones_equivocada_falla(
         raise AssertionError("no debe ejecutar la suite sin cifra de pruebas")
 
     monkeypatch.setattr(m, "pruebas_que_pasan", boom)
-    ok, evidencia = m.cifras("La matriz tiene 10 riesgos y 4 limitaciones.")
+    ok, evidencia = m.cifras("La matriz tiene 11 riesgos y 4 limitaciones.")
     assert not ok
-    assert "dice 10 riesgos y hay 9" in evidencia
-    assert "dice 4 limitaciones y hay 5" in evidencia
-    ok, _ = m.cifras("La matriz tiene 9 riesgos y 5 limitaciones.")
+    assert "dice 11 riesgos y hay 10" in evidencia
+    assert "dice 4 limitaciones y hay 6" in evidencia
+    ok, _ = m.cifras("La matriz tiene 10 riesgos y 6 limitaciones.")
     assert ok
 
 
